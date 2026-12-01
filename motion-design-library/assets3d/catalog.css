@@ -1,0 +1,183 @@
+@font-face {
+  font-family: Manrope;
+  src: url(/font.ttf);
+}
+
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 Manrope,system-ui,sans-serif;
+  background: #0d0e11;
+  color: #edf0f5;
+  accent-color: #69a7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+main {
+  max-width: 1460px;
+  margin: auto;
+  padding: clamp(18px,4vw,60px);
+}
+
+header {
+  border-bottom: 1px solid #2b2e36;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+}
+
+header span,small,label {
+  color: #a0a8b8;
+}
+
+h1 {
+  font-size: clamp(27px,4vw,48px);
+  letter-spacing: -.035em;
+  margin: 4px 0 0;
+}
+
+form,nav {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 20px 0 28px;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.query {
+  flex: 1 1 200px;
+}
+
+input,select,button,.button {
+  font: inherit;
+  font-size: 15px;
+  border: 1px solid #454b56;
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: #edf0f5;
+  background: #202228;
+  min-height: 44px;
+}
+
+select {
+  max-width: 230px;
+}
+
+button,.button {
+  background: #216bd1;
+  border-color: #216bd1;
+  cursor: pointer;
+  color: #fff;
+  text-decoration: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,235px),1fr));
+  gap: 26px 18px;
+}
+
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card img,.hero {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+  background: #121316;
+  border-radius: 5px;
+}
+
+.card img {
+  aspect-ratio: 4/3;
+}
+
+.card div {
+  padding-top: 8px;
+}
+
+small,strong {
+  display: block;
+}
+
+strong {
+  margin-top: 3px;
+}
+
+.card:hover strong,a:hover {
+  color: #a5c9ff;
+}
+
+a {
+  color: #69a7ff;
+}
+
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible {
+  outline: 2px solid #a5c9ff;
+  outline-offset: 3px;
+}
+
+article {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(220px,1fr);
+  gap: 30px;
+}
+
+.hero {
+  max-height: 70vh;
+}
+
+aside {
+  max-width: 45ch;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+#view {
+  width: 100%;
+  height: min(68vh,750px);
+  margin-top: 1rem;
+  background: #222933;
+}
+
+#view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+::selection {
+  background: #284e82;
+  color: white;
+}
+
+@media(max-width:700px) {
+  article {
+    display: block;
+  }
+  label,select {
+    max-width: 100%;
+  }
+  .query {
+    flex-basis: 100%;
+  }
+  form {
+    align-items: stretch;
+  }
+  aside {
+    margin-top: 18px;
+  }
+}

@@ -7,7 +7,7 @@ import { args, number, localFile, freshOutput, json, run } from './lib.mjs';
 import { VisualQa, inspectGeometry } from './visual-qa.mjs';
 
 const a=args();
-for(const key of Object.keys(a)) if(!['in','out','audio','stills','job','qa'].includes(key)) throw Error(`Unknown option: ${key}`);
+for(const key of Object.keys(a)) if(!['in','out','audio','stills','job','qa','clip'].includes(key)) throw Error(`Unknown option: ${key}`);
 const source=localFile(a.in), root=realpathSync(dirname(source));
 if(extname(source).toLowerCase()!=='.html') throw Error('Render input must be authored local HTML, not a website or reference recording');
 const audio=a.audio ? localFile(a.audio) : null;
@@ -19,7 +19,15 @@ const executablePath=process.env.MOTIONLAB_BROWSER || [
 const stills=a.stills===undefined ? null : a.stills.split(',').map(t=>number(t,undefined,0,120));
 if(stills && (stills.length<1||stills.length>6))throw Error('Use 1-6 still times');
 if(a.qa!==undefined && (a.qa!=='yes'||!stills))throw Error('Use --qa yes with --stills');
-if(a.job && !stills){
+let clip;
+if(a.clip!==undefined){
+ const parts=a.clip.split(',');
+ if(stills || parts.length!==2 || parts.some(part=>!part.trim()))throw Error('Use --clip start,end or --stills');
+ const [start,end]=parts.map(part=>number(part,undefined,0,120));
+ if(end<=start || end-start>5+1e-9)throw Error('Preview interval must be positive and at most five seconds');
+ clip={start,end};
+}
+if(a.job && !stills && !clip){
  const jobPath=localFile(a.job),job=JSON.parse(readFileSync(jobPath,'utf8'));
  if(job.stage!=='approved'||!job.approval?.message||realpathSync(resolve(dirname(jobPath),job.approval.source))!==source)throw Error('Job needs explicit user approval for this scene before MP4 rendering');
 }
@@ -55,11 +63,19 @@ try {
  const duration=number(info.duration,undefined,0.1,120),fps=number(info.fps,undefined,1,60,true);
  const width=number(info.size?.[0],undefined,64,1920,true),height=number(info.size?.[1],undefined,64,1920,true);
  if(width%2||height%2)throw Error('MP4 dimensions must be even');
- const count=Math.ceil(duration*fps);if(count>3600)throw Error('Maximum 3600 frames per render');
+ const sceneFrames=Math.ceil(duration*fps);
+ if(sceneFrames>3600)throw Error('Maximum 3600 frames per render');
+ // Snap to the first source frame at or after each boundary.
+ const firstFrame=clip ? Math.ceil(clip.start*fps-1e-9) : 0;
+ const stopFrame=clip ? Math.ceil(clip.end*fps-1e-9) : sceneFrames;
+ const count=stopFrame-firstFrame;
+ if(clip && (clip.end>duration || count<1 || count>=sceneFrames)){
+  throw Error('A preview must contain a proper subset of the scene frames');
+ }
  await page.setViewportSize({width,height});
  await page.evaluate(()=>document.fonts.ready);
  if(stills?.some(t=>t>=duration))throw Error('Still time must be within scene duration');
- const times=stills || Array.from({length:count},(_,i)=>i/fps);
+ const times=stills || Array.from({length:count},(_,i)=>(firstFrame+i)/fps);
  for(let i=0;i<times.length;i++){
   const missing=await page.evaluate(async ({t,inspect})=>{
    await window.__video.seek(t);
@@ -82,13 +98,22 @@ try {
  if(stills){json(join(out,'preview.json'),{source,...info,times});console.log(out);}
  else {
  const encode=['-n','-framerate',String(fps),'-i',join(out,'%04d.png')];
- if(audio)encode.push('-i',audio);
+ const start=firstFrame/fps;
+ const output=join(out,clip ? 'preview.mp4' : 'video.mp4');
+ if(audio){
+  if(clip)encode.push('-ss',String(start));
+  encode.push('-i',audio);
+ }
  encode.push('-map','0:v');if(audio)encode.push('-map','1:a:0','-af','apad','-c:a','aac');
- encode.push('-t',String(count/fps),'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf','18','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-movflags','+faststart',join(out,'video.mp4'));
+ encode.push('-t',String(count/fps),'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf','18','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-movflags','+faststart',output);
  run(encode);
- json(join(out,'frames.json'),{input:source,fps,start:0,count,width,height,duration:count/fps});
- json(join(out,'render.json'),{source,audio,...info,frames:count,output:join(out,'video.mp4')});
- console.log(join(out,'video.mp4'));
+ json(join(out,'frames.json'),{input:source,fps,start,count,width,height,duration:count/fps});
+ if(clip){
+  json(join(out,'preview.json'),{source,audio,size:info.size,fps,requested:clip,start,duration:count/fps,frames:count,output});
+ } else {
+  json(join(out,'render.json'),{source,audio,...info,frames:count,output});
+ }
+ console.log(output);
  }
 } catch(error) {
  if(!qa)throw error;

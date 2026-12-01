@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "three": "0.160.0",
+    "three-160-1": "npm:three@0.160.1",
+    "three-161-0": "npm:three@0.161.0",
+    "three-164-1": "npm:three@0.164.1",
+    "three-165-0": "npm:three@0.165.0",
+    "three-166-1": "npm:three@0.166.1",
+    "three-167-1": "npm:three@0.167.1",
+    "three-168-0": "npm:three@0.168.0",
+    "three-169-0": "npm:three@0.169.0",
+    "three-170-0": "npm:three@0.170.0",
+    "three-171-0": "npm:three@0.171.0",
+    "three-r128": "npm:three@0.128.0"
+  }
+}

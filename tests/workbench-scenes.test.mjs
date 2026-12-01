@@ -55,8 +55,18 @@ test('Workbench selects real scene elements, copies source context and preserves
   const childFrame=page.frameLocator('#scene-frame');
   // Playwright's frame locator does not account for the preview's outer CSS scale.
   const frameBox=await page.locator('#scene-frame').boundingBox();
-  const target=await childFrame.locator('[data-element-id="headline"]').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}});
-  const scale=frameBox.width/640;await page.mouse.click(frameBox.x+target.x*scale,frameBox.y+target.y*scale);
+  const headline=childFrame.locator('[data-element-id="headline"]');
+  const target=await headline.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}});
+  const scale=frameBox.width/640,x=frameBox.x+target.x*scale,y=frameBox.y+target.y*scale;
+  // A newly visible sandboxed iframe can receive input on its outer shell before its content is painted.
+  const deadline=Date.now()+5000;
+  while(true){
+   await page.mouse.move(x,y);
+   if(await headline.evaluate(el=>el.matches(':hover')))break;
+   assert.ok(Date.now()<deadline,'The scene headline must receive pointer events');
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  await page.mouse.click(x,y);
   await page.waitForFunction(()=>document.querySelector('#scene-element-name').textContent==='Заголовок');
   await page.locator('#scene-copy').click();await page.waitForFunction(()=>window.copied!==null);
   const copied=await page.evaluate(()=>JSON.parse(window.copied.slice(window.copied.indexOf('{'))));

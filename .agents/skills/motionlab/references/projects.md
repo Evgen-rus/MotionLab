@@ -1,6 +1,6 @@
 # Named video projects and revisions
 
-Ask: «Как назовём ролик для рабочей папки? Лучше коротко и понятно, например “Пролёт по коридору”.» If the brief already names it, reuse that title without asking again. Prefer Russian, but do not translate a user's chosen English title. Use the title itself, with spaces and Cyrillic preserved. Replace only filesystem-invalid characters; avoid Windows reserved names and trailing dots/spaces. Keep the original title in job.json. If a folder already exists, inspect its job.json and clarify whether this is a continuation or a different video; never overwrite or silently merge them. A separate video with the same title can use a descriptive suffix.
+Use the given title or choose a short descriptive working title and state it with the plan. Ask separately only when naming is part of the brief or a folder collision needs clarification. Prefer Russian, but do not translate a user's chosen English title. Use the title itself, with spaces and Cyrillic preserved. Replace only filesystem-invalid characters; avoid Windows reserved names and trailing dots/spaces. Keep the original title in job.json. If a folder already exists, inspect its job.json and clarify whether this is a continuation or a different video; never overwrite or silently merge them. A separate video with the same title can use a descriptive suffix.
 
 ## One folder per video, across chats
 

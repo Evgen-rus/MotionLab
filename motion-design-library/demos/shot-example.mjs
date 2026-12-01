@@ -7,13 +7,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 @font-face {font-family:Manrope;src:url('./demos/fonts/Manrope-Variable.ttf') format('truetype');font-weight:200 800;font-display:block}
 * {box-sizing:border-box}
 body {margin:0;background:#ede5d6;color:#292329;font-family:Manrope,sans-serif;font-synthesis:none}
-main {position:relative;width:${width}px;height:${height}px;overflow:hidden;background:radial-gradient(ellipse at 80% 80%,#d9bba9,transparent 75%),#f3e7d1}
+main {position:relative;width:${width}px;height:${height}px;overflow:hidden}
+main::before {content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 80% 80%,#d9bba9,transparent 75%),#f3e7d1;will-change:transform}
 section,svg.overlay {position:absolute;inset:0}
 h1,p {margin:0}
 header {position:absolute;left:${portrait ? 36 : 56}px;top:${portrait ? 89 : 90}px}
 h1 {font-size:${portrait ? 68 : 63}px;line-height:1.04;letter-spacing:-.075em;font-weight:800}
 header p {margin-top:14px;font-size:19px;font-weight:600}
-.panel {position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.panel {position:absolute;inset:0}
 .shell {position:absolute;display:flex;align-items:flex-start;padding:20px;border:1px solid #6a464e;border-radius:16px;background:#fff1d9;box-shadow:0 8px 32px #764f4226;font-size:15px;font-weight:800}
 .card,.token {position:absolute;display:grid;place-content:center;color:#fff5e6;border-radius:14px;background:#552b3e;font-weight:800;font-size:24px;text-align:center}
 .token {background:#a34945;font-size:32px}
@@ -71,7 +72,11 @@ window.__video = {duration: 10, fps: 24, size, async seek(time) {
   const cut = matchCut(time, {cut: 5.5, outgoingEnd: 5.5, rect: cutRect, velocity: [16, 0]});
   before.hidden = cut.incoming;
   after.hidden = !cut.incoming;
-  panel.style.transform = focusView(time, {start: 0.6, arrive: 1.25, leave: 2.65, end: 3.1, target: center, anchor: center, zoom: 1.2}).transform;
+  const focus = focusView(time, {start: 0.6, arrive: 1.25, leave: 2.65, end: 3.1, target: center, anchor: center, zoom: 1.2});
+  // Layout zoom repaints the panel at its requested size even after a cut hid it.
+  panel.style.zoom = focus.scale;
+  panel.style.left = `${focus.x / focus.scale}px`;
+  panel.style.top = `${focus.y / focus.scale}px`;
   placeRect(lifted, liftCard(time, {start: 3.1, end: 4.15, from: card, to: note}).rect);
   original.hidden = time >= 3.1;
   lifted.hidden = time < 3.1 || time >= 5.3;

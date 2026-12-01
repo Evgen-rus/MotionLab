@@ -32,9 +32,9 @@ Each question should change a content, staging, timing or delivery decision. Tai
 
 ## Select a concept before styling when needed
 
-If the narrative approach is unresolved, offer 2–3 short, materially different concept pitches using the actual brief. For each, describe the opening, development, ending and its main trade-off; recommend one. For example, showing the result first, following one use case, or contrasting before/after can serve different goals. Do not mechanically use these examples for every task.
+If the user wants to compare unresolved narrative approaches, offer the agreed number of short, materially different concepts using the actual brief (usually two or three). For each, describe the opening, development, ending and its main trade-off; recommend one. For example, showing the result first, following one use case, or contrasting before/after can serve different goals. Do not mechanically use these examples for every task.
 
-Let the user select, combine, revise or explicitly delegate. Skip this choice when the concept is already clear. Concept pitches do not replace the three rendered visual directions or approve an unseen storyboard; do not produce extra mockups or full videos for this conversation.
+Let the user select, combine, revise or explicitly delegate. Skip this choice when the concept is already clear. Use the agreed comparison or delegated route in visual-first.md. Move straight to the chosen execution when that decision is delegated. Keep final storyboard approval separate.
 
 ## Check the concept and close intake
 
@@ -51,4 +51,4 @@ Before moving to visual directions:
 
 Invite corrections and ask only for unresolved decisions; do not add a mandatory approval gate for an already resolved brief. Save the selected intake depth and director's brief in job.decisions, with agreed values in job.brief. Preserve enough context to resume without repeating the interview; use the existing job structure, not a new questionnaire file or schema.
 
-Proceed to the existing three visual options, then storyboard and final production confirmation. Carry the brief's priorities and acceptance criteria into that review; revisit only decisions affected by later changes. Deep intake does not authorize rendering or substitute for the required visual and audio previews.
+Proceed to any requested creative comparison, then the chosen storyboard and final production confirmation. Carry the brief's priorities and acceptance criteria into that review; revisit only decisions affected by later changes. Deep intake does not authorize rendering or substitute for the required visual and audio previews.

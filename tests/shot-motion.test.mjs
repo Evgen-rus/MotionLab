@@ -1,7 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
 import {brandMorph, focusView, liftCard, lineCarry, matchCut, voiceLevels} from '../motion-design-library/shot-motion.mjs';
 import {cameraRig, orbitPose} from '../motion-design-library/product-stage.mjs';
+
+test('Signal repaints the same zoomed card after seeking past the cut', t => {
+  const workspace = mkdtempSync(join(tmpdir(), 'motionlab-signal-'));
+  t.after(() => rmSync(workspace, {recursive: true, force: true}));
+  const render = resolve('.agents/skills/motionlab/scripts/render.mjs');
+  for (const format of ['landscape', 'portrait']) {
+    const scene = resolve(`motion-design-library/shots-${format}.html`);
+    const output = join('projects', 'Signal', format);
+    execFileSync(process.execPath, [render, '--in', scene, '--out', output,
+      '--stills', '1.7,4.8,9.2,1.7', '--qa', 'yes'], {cwd: workspace, timeout: 60000});
+    const frame = name => readFileSync(join(workspace, output, name + '.png'));
+    assert.ok(frame('0001').equals(frame('0004')), format + ' must rewind to the original frame');
+    assert.ok(!frame('0001').equals(frame('0003')), format + ' must actually cross the cut');
+  }
+});
 
 test('a focus hold and shared cut geometry depend only on the requested time', () => {
   const focus = time => focusView(time, {start: 1, arrive: 2, leave: 3, end: 4, target: [100, 200], anchor: [150, 200], zoom: 1.5});
