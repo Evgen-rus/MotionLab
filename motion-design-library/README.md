@@ -11,6 +11,8 @@
 
 Для объясняющих роликов доступны [дополнительные 2D-рецепты](explainers.md) по схемам, графикам, меткам событий и анимации кода.
 
+Для продуктовых карточек, титров и финалов есть [рецепт текстурных градиентов](textured-gradients.md) с подборкой из 20 примеров.
+
 Для продуктовой рекламы и объясняющих сцен откройте [исполняемые приёмы постановки](commercial-shots.md). Там есть камера для читаемого интерфейса, 3D-устройство, работа с карточкой, склейками, речью и финалом. Они собираются в обычном `seek(t)` и подходят для самостоятельных сцен в Workbench.
 
 Названия сохранены из [Scenario Motion Design Library](https://github.com/scenario-labs/skills/blob/6e4a6f00939102bdccbf7d34a7fa8a3e2d22c8c6/skills/scenario-kinetic-music-video/references/motion_library.md). Снимок commit `6e4a6f00939102bdccbf7d34a7fa8a3e2d22c8c6` — [upstream/motion_library.md](upstream/motion_library.md), исходная [MIT-лицензия © 2026 Scenario Inc.](upstream/LICENSE). Русские алгоритмы — адаптация для MotionLab; числа исходника приведены отдельно. Остальные рекомендации upstream не являются правилами MotionLab.
