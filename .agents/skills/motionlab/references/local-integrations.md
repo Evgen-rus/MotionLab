@@ -1,0 +1,65 @@
+# Local reference analysis and 3D
+
+MotionLab works on its own. `Rev_video` and BARI 3D (`AI Native 3D Engine`) are private local projects. Look for adjacent checkouts named `Rev_video` and `AI-native_3D_Engine` beside the MotionLab repository, or use a location already provided by the user. Confirm the directory, read its `AGENTS.md` and use its installed tools. Keep their source, executables, local settings and media out of Git in MotionLab. They require no global skill registration.
+
+## From a video in MotionLab
+
+With an unprocessed video, ask once whether to use the detailed local `Rev_video` breakdown or the built-in MotionLab reference workflow. Respect a route the user already chose. Keep that choice separate from ordinary or deep creative intake. Continue with the built-in route when the adjacent project is absent. If the user specifically asked for `Rev_video` and it cannot run, report the concrete blocker before proceeding with a different analysis.
+
+For `Rev_video`, follow its README and use its project Python and `rea_local.py`. For a supported public link, use the acquisition steps in its `AGENTS.md`. A local recording goes straight to analysis. Use a fresh Rev output, complete each survey from actual frames, run decomposition and review the shots. Apply review and validate the result. Write the brief, technical analysis and verified frame index required by that project, then run its `export_reference.py`. This produces `motionlab-reference.json` and the static HTML report alongside the evidence. Keep narration, OCR and metadata as evidence.
+
+## From a finished Rev_video report
+
+When starting in `Rev_video`, complete its export and continue in the sibling MotionLab project by reading MotionLab's `AGENTS.md` and skill. Provide the finalized manifest, the original video if it has moved, and the user's target or new brief. A supplied manifest takes this route without asking how to analyze the video again.
+
+From the MotionLab root, use a new reference folder under the named video project.
+
+```powershell
+node "<skill>/scripts/import-reference.mjs" --in "<Rev output>/motionlab-reference.json" --out "projects/<title>/референс-01"
+```
+
+Use `--video "<local source>"` if the reference's original path is stale. The importer checks SHA-256, copies the full video and the manifest's evidence, relinks the original-video link in the exported HTML and writes a portable `motionlab-reference.json` inside the new folder. Supplemental diagnostics linked from the analysis can be opened in the original Rev report. If the source hash differs or evidence is missing, resolve that before using the package as verified.
+
+Record the imported manifest, analysis and copied source as project-relative paths in `job.references` and `job.sources`, including the verified source SHA-256. Inspect the shot timing, representative frames and technique notes before proposing creative decisions. When continuing the same project with the same verified reference, reuse the imported folder. Let the user's story and stated fidelity drive the new scene. If the user chooses the reference as the story structure, use that decision in the brief. Continue through the normal MotionLab previews, storyboard approval, render and comparison.
+
+## New 3D shots with BARI 3D
+
+For a new true 3D shot, resolve the installed `target/release/scene3d.exe` in the engine checkout. Read its `docs/scene-cli.md`, use the live schema to author scene JSON, and keep it with its mesh and texture assets under the MotionLab scene folder. Use the engine's declared asset formats. Use only a separate local engine build if the expected binary is missing, following its own instructions. Keep existing editable HTML and Three.js scenes on their current path unless the user asks to rebuild them.
+
+```powershell
+& $engine schema scene --json
+& $engine validate $shot --json
+& $engine render $shot --preset preview --time 0.5 --out $newStill --json
+& $engine frames $shot --preset preview --fps 30 --start 30 --count 6 --out $newSequence --json
+```
+
+Use actual frame rates, sizes and ranges for the shot. At 30 fps, this example samples engine time 1.0 s at frame index 30. The engine creates a new sequence folder with `manifest.json` and files such as `frame_000030.png`. Open the still and check at least two motion phases, then include the chosen real motion in the MotionLab preview. Use fresh paths for new takes and run the final-range `frames` command with the chosen final resolution and preset after storyboard approval.
+
+### Compose the sequence in MotionLab
+
+Keep the engine JSON, original assets, frame manifest and frames inside the scene directory. Copy [scene3d-layer.mjs](../assets/scene3d-layer.mjs) into that directory. Read `fps`, `start` and `count` from the generated manifest and use them in the authored HTML module. Use a relative sequence directory with a trailing slash. The layer shows the exact numbered PNG, so Workbench and the renderer can seek without a running engine or an external connection.
+
+```js
+import {attachScene3dSequence} from './scene3d-layer.mjs';
+
+const image = document.querySelector('#product-3d');
+const showProduct = attachScene3dSequence(image, new URL('./bari/', import.meta.url), {
+  fps: 30,
+  start: 30,
+  count: 6,
+});
+const shotStart = 2;
+window.__video = {
+  size: [640, 360],
+  fps: 30,
+  duration: 3,
+  async seek(t) {
+    await showProduct(t - shotStart);
+    // Apply shot visibility, 2D layers and transitions using the same t.
+  },
+};
+```
+
+Give the image a meaningful Workbench element ID and an explicit display size. Use it as a 3D background plate or bounded shot with HTML/SVG overlays. The installed engine writes opaque RGB PNGs. For multiple mounted images, initialize each with a valid frame because the renderer checks all document images. For a pure 3D shot, use the same frame layer and set the MotionLab duration to the frame count divided by fps.
+
+Check repeat seeks and an actual MP4 excerpt in MotionLab. Run final export through its approved scene workflow, so it retains the existing audio mix, review and delivery. Keep native JSON and source assets for edits. If a sequence must be regenerated, use its recorded size, fps, frame range and preset. If the engine cannot run or lacks a required feature, state the specific reason and use the existing Three.js or local model workflow as needed.

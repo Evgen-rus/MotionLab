@@ -4,6 +4,8 @@
 
 Новый чат в этой папке начинает с [AGENTS.md](AGENTS.md). При продолжении ролика сначала прочитай его `projects/<название>/job.json` и сохрани уже принятые решения.
 
+Для нового видеореференса агент предлагает углублённый разбор в `Rev_video` или штатный разбор MotionLab. Готовый пакет `Rev_video` можно сразу передать в MotionLab. Для новых 3D-сцен первым используется BARI 3D (AI Native 3D Engine). Интеграции работают с локальными копиями закрытых проектов. MotionLab можно использовать самостоятельно. [Подключение и проверка](.agents/skills/motionlab/references/local-integrations.md)
+
 - [MotionLab](.agents/skills/motionlab/SKILL.md) — основной пайплайн, вопросы, визуальные варианты, раскадровка, согласования и выдача MP4.
 - [Инструменты MotionLab](.agents/skills/motionlab/references/tools.md) — локальные команды анализа, превью, рендера, Workbench, транскрибации и озвучки.
 - [Музыка и эффекты](.agents/skills/music-production/SKILL.md) — оригинальная музыка, синтетические переходы и WAV.

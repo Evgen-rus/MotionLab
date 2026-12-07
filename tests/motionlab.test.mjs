@@ -1,6 +1,7 @@
 import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync,existsSync,realpathSync,symlinkSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {freshOutput,number} from '../.agents/skills/motionlab/scripts/lib.mjs';
@@ -27,4 +28,42 @@ test('local video extraction, sheets, no overwrite and bounded output',()=>{
  cli('frames',['--in',input,'--out',join(base,`bad-${id}`),'--fps','NaN'],false);
  cli('frames',['--in','https://example.com/a.mp4','--out',join(base,`url-${id}`)],false);
  console.log(`Preview: ${sheets}`);
+});
+
+test('verified reference survives relocation and rejects mismatched or escaping evidence',()=>{
+ const origin=join(base,'Rev export');
+ mkdirSync(join(origin,'frames'),{recursive:true});
+ const video=join(base,'verified video.mp4');
+ writeFileSync(video,'reference media bytes');
+ const sha256=createHash('sha256').update(readFileSync(video)).digest('hex');
+ const manifest={
+  kind:'video',analysisStatus:'visually-analyzed',source:'../verified video.mp4',sha256,
+  analysis:'analysis.md',brief:'brief.md',report:'analysis.html',videoMd:'VIDEO.md',
+  shots:[{startSeconds:0,endSeconds:1,frames:['frames/first.jpg']}],
+  sampling:{frames:[{file:'frames/first.jpg'}]},
+ };
+ for(const name of ['analysis.md','brief.md','VIDEO.md','frames/first.jpg']){
+  writeFileSync(join(origin,name),name);
+ }
+ writeFileSync(join(origin,'analysis.html'),'<a href="../verified%20video.mp4">Исходный MP4</a>');
+ const input=join(origin,'motionlab-reference.json');
+ const out=join(base,'перенос');
+ const make=()=>writeFileSync(input,JSON.stringify(manifest));
+ make();
+ cli('import-reference',['--in',input,'--out',out]);
+ const imported=JSON.parse(readFileSync(join(out,'motionlab-reference.json'),'utf8'));
+ assert.deepEqual(imported,{...manifest,source:'media/verified video.mp4'});
+ assert.deepEqual(readFileSync(join(out,imported.source)),readFileSync(video));
+ assert.match(readFileSync(join(out,manifest.report),'utf8'),/href="media\/verified%20video\.mp4"/);
+ cli('import-reference',['--in',input,'--out',out],false);
+
+ const rejected=join(base,'отклонён');
+ manifest.sha256='0'.repeat(64);
+ make();
+ assert.match(cli('import-reference',['--in',input,'--out',rejected],false).stderr,/SHA-256/);
+ manifest.sha256=sha256;
+ manifest.sampling.frames[0].file='../verified video.mp4';
+ make();
+ assert.match(cli('import-reference',['--in',input,'--out',rejected],false).stderr,/relative/);
+ assert.ok(!existsSync(rejected));
 });
