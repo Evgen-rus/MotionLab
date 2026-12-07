@@ -11,7 +11,9 @@ The agent does all analysis, design, coding, previewing, rendering and checking.
 
 `<skill>` is THIS directory, wherever it was copied. Run commands from the destination project's root; use absolute `<skill>/scripts/...` paths. All tools, dependency lockfile, font and starter scene live here. Read [references/tools.md](references/tools.md) when preparing or using tools. No MotionLab checkout, root package.json or README is required. Only Node.js 22+, ffmpeg and Edge/Chrome are external prerequisites. Nothing is installed globally.
 
-## Original music and synthetic effects
+## Music and effects
+
+When a video needs background music and a ready-made track could fit, try the [Openverse music workflow](references/visual-first.md#sound-and-approval) when the project includes its CLI. Reuse an approved or supplied track. Go straight to Music Production when the user requests original music or the score needs precise changes on scene events. Use the existing music preview and approval for either route.
 
 Use the sibling local [music-production skill](../music-production/SKILL.md) for original music and synthetic effects, following its [MotionLab handoff](../music-production/references/motionlab.md). Its Python is `<skill>/../music-production/.venv/Scripts/python.exe`, its CLI is `scripts/studio.py` there, and its config is `local-config.json` there; resolve absolute paths inside this MotionLab project. Audio-only requests follow that skill's workflow and deliver WAV for listening and editing without automatic MP3/FLAC copies, video intake, design options or video export. For video sound, reuse `job.json` duration, style, music role, narration and hit points; retain the sound/storyboard approvals below. Keep editable compositions and results in new `projects/<title>/звук/<version>/` folders and record music, effects and mix separately in the existing `job.audio`. Narration stays with `speech.mjs`; never copy keys or `.env` into the music skill. `synth_audio.py` remains an optional simple sketch, never an automatic replacement for an original composition.
 

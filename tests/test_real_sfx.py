@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 import wave
@@ -10,7 +11,11 @@ import wave
 MODULE = Path(__file__).resolve().parents[1] / "motion-design-library" / "real-sfx.py"
 spec = importlib.util.spec_from_file_location("real_sfx", MODULE)
 sfx = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(sfx)
+sys.path.insert(0, str(MODULE.parent))
+try:
+    spec.loader.exec_module(sfx)
+finally:
+    sys.path.pop(0)
 
 
 LANDING = "https://freesound.org/people/recordist/sounds/123/"
