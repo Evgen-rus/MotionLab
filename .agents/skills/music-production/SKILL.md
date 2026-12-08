@@ -15,6 +15,12 @@ instrumental music for video, following the requested style, duration, mood,
 edit points and space for narration. All genre guides remain available. Standalone audio requests use this workflow
 without starting MotionLab's video intake, design or export stages.
 
+In MotionLab, use [Walzer](references/walzer.md) for new synthesized music and effects.
+Author a Score v2 JSON and render it through the existing `studio.py`. Reuse the
+style, arrangement, harmony and scoring-to-picture guides when writing its notes.
+Use the Music Production project format below for existing compositions and work
+that calls for recorded instruments, Surge XT presets, MIDI, or a full stem/bus mix.
+
 This is an independently maintained local skill. Its current instructions, code
 and project decisions are authoritative. Do not look for or apply external skill
 updates, sync another implementation, or restore a previous workflow by default.

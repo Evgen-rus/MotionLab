@@ -6,13 +6,8 @@ import math
 import os
 from pathlib import Path
 import sys
-try:
-    import numpy  # noqa: F401
-except ImportError:
-    sys.exit(f'NumPy is missing from this Python ({sys.executable}). Install it for this interpreter (python -m pip install numpy) '
-             'or run the scripts with the Python the setup used (references/setup.md).')
-from musiclib.model import load_project, validate, save_json, file_hash
-from musiclib import files,midi,summary
+from musiclib.model import read_project, validate, save_json, file_hash
+from musiclib import files
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -23,7 +18,7 @@ def main():
         if name=='review':cmd.add_argument('--config',type=Path,help='also check each note against the samples of its bank')
         if name in ('review','render'):cmd.add_argument('--json',action='store_true',help='print the full JSON instead of the summary')
         if name=='render':
-            cmd.add_argument('--config',type=Path,required=True);cmd.add_argument('--cache',type=Path);cmd.add_argument('--resume',action='store_true')
+            cmd.add_argument('--config',type=Path,help='required for music-production/v1 projects');cmd.add_argument('--cache',type=Path);cmd.add_argument('--resume',action='store_true')
             cmd.add_argument('--jobs',type=int,help='parts rendered at once (default: one per processor, at most 8, each waiting for its share of the free memory; the result is the same)')
             cmd.add_argument('--draft',action='store_true',help='for revising: the same audio, stems, buses and returns, without a loop\'s Ogg copies and layers; deliver a full render')
         if name=='revise':
@@ -94,6 +89,30 @@ def main():
         # Taken in any form, a dangling link included (Path.exists follows links): outputs never overwrite.
         files.fresh(path)
         if source is not None and path.resolve()==Path(source).resolve():raise ValueError('The output would replace its own input')
+    if args.command in ('validate', 'review', 'render', 'export-midi', 'revise', 'profile', 'audition'):
+        p=read_project(args.project)
+        if isinstance(p,dict) and p.get('version')==2 and 'schema' not in p:
+            from musiclib import walzer
+            if args.command=='validate':
+                print(json.dumps(walzer.run(p)));return
+            if args.command=='review':
+                fresh(args.output)
+                r=walzer.run(p)
+                args.output.mkdir(parents=True)
+                save_json(args.output/'score_review.json',r,new=True)
+                print(json.dumps(r));return
+            if args.command=='render':
+                if args.cache is not None or args.jobs is not None or args.resume or args.draft:
+                    raise ValueError('Use a fresh output for Walzer; --cache, --jobs, --resume and --draft apply to music-production/v1')
+                r=walzer.render(p,args.output)
+                print(json.dumps(r) if args.json else f'Walzer: {r["events"]} events, {r["duration"]:.3f} s · {args.output / "master.wav"}');return
+            raise ValueError(f'{args.command} expects a music-production/v1 project; Walzer supports validate, review and render')
+    try:
+        import numpy
+    except ImportError:
+        sys.exit(f'NumPy is missing from this Python ({sys.executable}). Install it for this interpreter (python -m pip install numpy) '
+                 'or run the scripts with the Python the setup used (references/setup.md).')
+    from musiclib import midi,summary
     if args.command=='configure':
         if files.occupied(args.output):raise ValueError('Choose a new configuration path')
         from musiclib import sf2
@@ -115,7 +134,7 @@ def main():
         save_json(args.output,base,new=True);print('Saved',args.output,'with',len(bank['presets']),'presets in',args.name);return
     if args.command=='doctor':
         from musiclib.audio import load_config,run
-        import numpy,tempfile
+        import tempfile
         c=load_config(args.config,all_banks=True)
         print('Python',sys.version.split()[0],'NumPy',numpy.__version__)
         # The version checks log into a temporary folder of their own: doctor writes nothing beside the configuration.
@@ -237,7 +256,7 @@ def main():
             if got[0] is not None and got[1] is not None and got[0]>got[1]:raise ValueError(f'{what}: the lowest is over the highest in {text!r}')
             return got
         print(json.dumps(describe(args.id) if args.id else search(args.role,[w for w in args.character.split(',') if w.strip()],args.name,args.source,args.limit,args.all,args.seed,span(args.centroid,'--centroid'),span(args.attack,'--attack')),ensure_ascii=True,indent=1));return
-    p=load_project(args.project)
+    validate(p)
     if args.command=='validate':print(json.dumps(validate(p)));return
     if args.command=='profile':
         from musiclib.profile import profile
@@ -263,6 +282,7 @@ def main():
         print(json.dumps(r,ensure_ascii=True) if args.json else summary.audition(r,args.output));return
     if args.command=='render':
         from musiclib.render import render
+        if args.config is None:parser.error('render requires --config for music-production/v1')
         if args.jobs is not None and args.jobs<1:raise ValueError('--jobs is 1 or more')
         r=render(args.project,args.output,args.config,args.cache,args.resume,args.jobs,args.draft)
         print(json.dumps(r,ensure_ascii=True) if args.json else summary.render(r,args.output));return

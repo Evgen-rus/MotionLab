@@ -1,0 +1,12 @@
+{
+  "upstream_commit": "29086827ce74a0ea0962326d045001968b0bf0da",
+  "source": "https://github.com/DominikScholz/walzer/tree/29086827ce74a0ea0962326d045001968b0bf0da",
+  "sha256": "8736911001c45e2824b148198de9570973875970aa71744aff6d97d49b7442fa",
+  "cargo_lock_sha256": "00e81d8959445b9b128654c1fc8a06f1af6866f99e2f910d7ec4bc01d817ffb9",
+  "serde_json": "1.0.157",
+  "rustc": "1.100.1 (20ddd0171 2026-11-25)",
+  "target": "wasm32-unknown-unknown",
+  "profile": "wasm",
+  "features": [],
+  "linear_memory_max_bytes": 268435456
+}

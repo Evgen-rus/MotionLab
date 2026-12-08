@@ -764,10 +764,13 @@ def legato_notes(track,notes,clock):
                 a['end_tick']=b['tick']-1;a['end_seconds']=clock.seconds(a['end_tick']/TPQ);a['retrigger_trimmed']=True
     return out,pts
 
-def load_project(path):
+def read_project(path):
     path=Path(path)
     from .files import MAX_PROJECT, loads
     if path.stat().st_size>MAX_PROJECT:raise ValueError(f'Project exceeds size limit ({MAX_PROJECT // 1_000_000} MB)')
-    p=loads(path.read_text(encoding='utf-8'))
+    return loads(path.read_text(encoding='utf-8'))
+
+def load_project(path):
+    p=read_project(path)
     validate(p)
     return p

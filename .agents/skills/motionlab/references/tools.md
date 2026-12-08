@@ -43,7 +43,7 @@ Record the selected path in the existing `job.audio.music`, preserving its shape
 
 ## Local music and synthetic effects
 
-Use the local [music-production skill](../../music-production/SKILL.md) and its [MotionLab profile](../../music-production/references/motionlab.md). `<audio-skill>` is the absolute path to this project's `.agents/skills/music-production`, independent of the old MusicLab folder. Run its existing CLI with `<audio-skill>/.venv/Scripts/python.exe` and `<audio-skill>/local-config.json`; no server, API, global install or external skill updates are needed.
+Use the local [music-production skill](../../music-production/SKILL.md) and its [MotionLab profile](../../music-production/references/motionlab.md). `<audio-skill>` is the absolute path to this project's `.agents/skills/music-production`. For new synthetic audio, render a [Walzer Score v2](../../music-production/references/walzer.md) with the skill's Python and `studio.py`. Pass `--config <audio-skill>/local-config.json` for existing Music Production projects and work that needs its instrument banks or stem production. Both routes run locally.
 
 Read `projects/<title>/job.json` first for existing duration, style, music role, narration and timed accents. Keep composition JSON, optional authoring script, cache and new render results under `projects/<title>/звук/<version>/`, retaining previous versions. Deliver checked 48 kHz stereo 24-bit `master.wav` for both listening and editing, without automatic MP3/FLAC copies; keep MIDI, stems and reports for revisions without routinely packaging every file. Audio-only work creates no video, visualizer or source archive unless requested.
 

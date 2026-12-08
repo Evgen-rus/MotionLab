@@ -1,5 +1,9 @@
 # MotionLab audio profile
 
+Use [Walzer](walzer.md) through `studio.py` for new synthesized scores. Follow
+this profile for the common WAV handoff and the installed Music Production
+runtime used for projects with instrument banks or full stem production.
+
 For a fresh Git checkout without installed dependencies, follow [the initial
 Windows installation](setup.md#fresh-git-checkout-windows-x64). The offline
 steps below apply when the complete prepared runtime folder is supplied.
@@ -81,8 +85,8 @@ Compose background music to leave space for narration. Avoid a busy lead during
 important lines; use an opening, a restrained bed and accents at the agreed hits.
 Do not add narration synthesis or copy MotionLab's speech credentials here.
 
-For synthetic whooshes, impacts and risers, use the retained `noise`, synth and
-drum engines; see `schema.md` and `electronic-sounds.md`. Deliver effects as
+For synthetic whooshes, impacts and risers, use the noise, synth and drum
+voices in [Walzer](walzer.md). Deliver effects as
 separate checked WAV files when they must be moved or muted independently.
 Record their intended time, gain and enabled state in MotionLab's existing
 effects plan, not as permanent changes baked into the music. Sample-accurate
