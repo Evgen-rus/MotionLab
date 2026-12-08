@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,cpSync,existsSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,cpSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {browserExecutable} from '../.agents/skills/motionlab/scripts/lib.mjs';
 import {listScenes,sceneAsset} from '../.agents/skills/motionlab/scripts/workbench-scenes.mjs';
 const skill=resolve('.agents/skills/motionlab');
 
@@ -45,7 +46,7 @@ test('Workbench selects real scene elements, copies source context and preserves
   assert.equal((await fetch(preview+'job.json')).status,400);
   assert.equal((await fetch(url+'scene/'+scenes[0].id+'/scene.html')).status,404);
   const {chromium}=await import('../.agents/skills/motionlab/scripts/node_modules/playwright-core/index.mjs');
-  const executablePath=process.env.MOTIONLAB_BROWSER||['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+  const executablePath=browserExecutable();
   browser=await chromium.launch({executablePath,headless:true,chromiumSandbox:true});
   const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{window.copied=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}})});

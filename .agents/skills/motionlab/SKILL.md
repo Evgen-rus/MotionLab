@@ -9,7 +9,7 @@ The agent does all analysis, design, coding, previewing, rendering and checking.
 
 ## Working location and tools
 
-`<skill>` is THIS directory, wherever it was copied. Run commands from the destination project's root; use absolute `<skill>/scripts/...` paths. All tools, dependency lockfile, font and starter scene live here. Read [references/tools.md](references/tools.md) when preparing or using tools. No MotionLab checkout, root package.json or README is required. Only Node.js 22+, ffmpeg and Edge/Chrome are external prerequisites. Nothing is installed globally.
+`<skill>` is THIS directory, wherever it was copied. Run commands from the destination project's root; use absolute `<skill>/scripts/...` paths. All tools, dependency lockfile, font and starter scene live here. Read [references/tools.md](references/tools.md) when preparing or using tools. No MotionLab checkout, root package.json or README is required. Only Node.js 22+, FFmpeg and Google Chrome are external prerequisites for the default render setup. Nothing is installed globally.
 
 ## Music and effects
 

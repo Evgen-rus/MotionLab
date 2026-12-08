@@ -13,8 +13,7 @@ Push-Location $PSScriptRoot
 try {
  & node --input-type=module -e "await import('playwright-core')"
  if ($LASTEXITCODE -ne 0) { throw 'Run npm ci --ignore-scripts in the skill scripts directory.' }
+ $browser = & node --input-type=module -e "import {browserExecutable} from './lib.mjs'; console.log(browserExecutable());"
+ if ($LASTEXITCODE -ne 0) { throw 'MotionLab could not resolve the render browser.' }
 } finally { Pop-Location }
-$browsers = @($env:MOTIONLAB_BROWSER, 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Google\Chrome\Application\chrome.exe')
-$browser = $browsers | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
-if (-not $browser) { throw 'Install Edge/Chrome or set MOTIONLAB_BROWSER.' }
 Write-Output "Ready. Browser: $browser. No packages or browsers installed by setup."

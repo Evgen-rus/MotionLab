@@ -1,6 +1,22 @@
 import {mkdirSync, realpathSync, statSync, writeFileSync, existsSync, lstatSync} from 'node:fs';
 import {resolve, relative, join, sep, isAbsolute} from 'node:path';
 import {spawnSync} from 'node:child_process';
+
+export function browserExecutable() {
+ const configured=process.env.MOTIONLAB_BROWSER;
+ const isFile=path=>statSync(path,{throwIfNoEntry:false})?.isFile();
+ if(configured){
+  if(!isFile(configured))throw Error('MOTIONLAB_BROWSER must point to a browser executable');
+  return configured;
+ }
+ const chrome=[process.env.ProgramW6432 || process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA]
+  .filter(Boolean)
+  .map(root=>join(root,'Google','Chrome','Application','chrome.exe'))
+  .find(isFile);
+ if(!chrome)throw Error('Install Google Chrome or set MOTIONLAB_BROWSER to the browser executable');
+ return chrome;
+}
+
 export function args() {
  const out={}; const argv=process.argv.slice(2);
  for(let i=0;i<argv.length;i++){if(!argv[i].startsWith('--') || !argv[i+1] || argv[i+1].startsWith('--')) throw Error('Expected --name value'); const key=argv[i].slice(2); if(key in out) throw Error('Duplicate option'); out[key]=argv[++i];} return out;

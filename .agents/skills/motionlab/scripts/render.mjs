@@ -1,9 +1,9 @@
 // Time-based seek -> screenshot -> ffmpeg. See ../NOTICE.md for provenance.
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
-import { readFileSync, realpathSync, existsSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, statSync } from 'node:fs';
 import { resolve, dirname, join, relative, extname, isAbsolute } from 'node:path';
-import { args, number, localFile, freshOutput, json, run } from './lib.mjs';
+import { args, browserExecutable, number, localFile, freshOutput, json, run } from './lib.mjs';
 import { VisualQa, inspectGeometry } from './visual-qa.mjs';
 
 const a=args();
@@ -11,11 +11,6 @@ for(const key of Object.keys(a)) if(!['in','out','audio','stills','job','qa','cl
 const source=localFile(a.in), root=realpathSync(dirname(source));
 if(extname(source).toLowerCase()!=='.html') throw Error('Render input must be authored local HTML, not a website or reference recording');
 const audio=a.audio ? localFile(a.audio) : null;
-const executablePath=process.env.MOTIONLAB_BROWSER || [
- 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
- 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
- 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-].find(existsSync);
 const stills=a.stills===undefined ? null : a.stills.split(',').map(t=>number(t,undefined,0,120));
 if(stills && (stills.length<1||stills.length>6))throw Error('Use 1-6 still times');
 if(a.qa!==undefined && (a.qa!=='yes'||!stills))throw Error('Use --qa yes with --stills');
@@ -45,7 +40,7 @@ const server=createServer((req,res)=>{
 });
 let browser, qaError;
 try {
- if(!executablePath)throw Error('Install Edge/Chrome or set MOTIONLAB_BROWSER to the executable');
+ const executablePath=browserExecutable();
  await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
  const origin=`http://127.0.0.1:${server.address().port}`;
  browser=await chromium.launch({executablePath,headless:true,chromiumSandbox:true,args:['--disable-background-networking']});

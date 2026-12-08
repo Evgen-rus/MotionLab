@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {browserExecutable} from '../.agents/skills/motionlab/scripts/lib.mjs';
 import {chromium} from '../.agents/skills/motionlab/scripts/node_modules/playwright-core/index.mjs';
 const root=resolve('motion-design-library');
 test('catalog preserves all 40 upstream names and categories',()=>{
@@ -13,7 +14,7 @@ test('catalog preserves all 40 upstream names and categories',()=>{
  assert.match(readFileSync(`${root}/upstream/LICENSE`,'utf8'),/Copyright \(c\) 2026 Scenario Inc/);
 });
 test('five effects seek independently in both formats without network',{timeout:90000},async()=>{
- const executablePath=process.env.MOTIONLAB_BROWSER||['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+ const executablePath=browserExecutable();
  const browser=await chromium.launch({executablePath,headless:true,chromiumSandbox:true});
  try{for(const [name,size] of [['landscape',[960,540]],['portrait',[540,960]]]){
  const page=await browser.newPage({viewport:{width:size[0],height:size[1]}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

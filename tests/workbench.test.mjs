@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {browserExecutable} from '../.agents/skills/motionlab/scripts/lib.mjs';
 import {emptyEdit,applyEdit,naturalCommand,validateEdit} from '../.agents/skills/motionlab/scripts/workbench-core.mjs';
 
 const script=resolve('.agents/skills/motionlab/scripts/workbench.mjs');
@@ -135,7 +136,7 @@ test('local workbench serves UI, rejects cross-site commands and accepts approve
   const partial=await fetch(url+'api/media/'+after.media[0].id,{headers:{Range:'bytes=0-15'}});
   assert.equal(partial.status,206);assert.equal((await partial.arrayBuffer()).byteLength,16);
   const {chromium}=await import('../.agents/skills/motionlab/scripts/node_modules/playwright-core/index.mjs');
-  const executablePath=process.env.MOTIONLAB_BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
+  const executablePath=browserExecutable();
   const browser=await chromium.launch({executablePath,headless:true,chromiumSandbox:true});
   try {
    const page=await browser.newPage({viewport:{width:1440,height:900}});
