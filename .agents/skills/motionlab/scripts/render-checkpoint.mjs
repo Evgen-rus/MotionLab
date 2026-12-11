@@ -54,8 +54,54 @@ function inventory(root){
  visit(root,0);
  return {files,hash:digest(JSON.stringify([...files]))};
 }
-function oldRecords(old,header) {
- if(!old)return [];
+// A range declaration is an explicit contract of a trusted, time-addressable scene.
+// Only images fetched by seek() can be local. Fonts, code and undeclared files stay global.
+function assetRanges(file,project,root,initial){
+ const local=new Map();
+ if(!file)return {local,tree:initial.hash};
+ file=resolve(file);
+ requireThat(inside(project,file)&&!inside(root,file)&&!relative(file,realpathSync(file)),
+  'Keep --ranges in the same project, outside the scene, without links');
+ regular(file,2<<20);
+ const bytes=readFileSync(file),plan=JSON.parse(bytes);
+ requireThat(plan?.version===1&&Object.keys(plan).length===2&&plan.assets&&
+  typeof plan.assets==='object'&&!Array.isArray(plan.assets),'Expected --ranges JSON with version 1 and assets');
+ let uses=0;
+ for(const [name,spans] of Object.entries(plan.assets)){
+  const path=name.split('/').join(sep);
+  requireThat(!name.includes('\\')&&/\.(png|jpe?g)$/i.test(name)&&initial.files.has(path)&&
+   Array.isArray(spans)&&spans.length,'Expected an existing raster asset and frame intervals: '+name);
+  let until=0;
+  for(const span of spans){
+   requireThat(Array.isArray(span)&&span.length===2&&span.every(Number.isSafeInteger)&&
+    span[0]>=until&&span[0]<span[1]&&span[1]<=3600,'Invalid or overlapping frame intervals: '+name);
+   until=span[1];
+   uses+=until-span[0];
+   requireThat(uses<=262144,'Too many asset dependencies in --ranges');
+  }
+  local.set(path,spans);
+ }
+ const hash=digest(bytes);
+ const tree=digest(JSON.stringify([hash,[...initial.files].filter(([path])=>!local.has(path))]));
+ return {file,hash,local,tree};
+}
+
+function frameKeys(header,plan,initial){
+ const {key,firstFrame,count,duration,fps}=header;
+ if(header.version===1)return ()=>key;
+ const deps=Array.from({length:count},()=>[]);
+ for(const [path,spans] of plan.local){
+  const sha=initial.files.get(path);
+  for(const [start,end] of spans){
+   requireThat(end<=Math.ceil(duration*fps-1e-9),'Asset interval exceeds scene duration: '+path);
+   for(let f=Math.max(start,firstFrame);f<Math.min(end,firstFrame+count);f++)deps[f-firstFrame].push(sha);
+  }
+ }
+ const keys=deps.map((files,i)=>digest(JSON.stringify([key,firstFrame+i,files])));
+ return frame=>keys[frame-firstFrame];
+}
+
+function readRecords(old,header,keyFor,records){
  directory(old);
  requireThat(!existsSync(join(old,'checkpoint.invalid')),'This earlier attempt failed its visual controls');
  const file=join(old,journal);
@@ -63,14 +109,22 @@ function oldRecords(old,header) {
  const data=readFileSync(file,'utf8');
  // Only a complete, newline-terminated record commits a PNG. Never use a path from the file.
  const [first,...lines]=data.slice(0,data.lastIndexOf('\n')+1).split('\n');lines.pop();
- if(first!==JSON.stringify(header))return [];
- return lines.slice(0,header.count).map((line,i)=>{
+ let prev;
+ try{prev=JSON.parse(first)}catch{return}
+ if(header.version===1){
+  if(first!==JSON.stringify(header))return;
+ }else if(!prev||prev.version!==2||prev.key!==header.key||
+  ['width','height','duration','fps'].some(k=>prev[k]!==header[k])||
+  !Number.isSafeInteger(prev.firstFrame)||!Number.isSafeInteger(prev.count)||
+  prev.firstFrame<0||prev.count<1||prev.firstFrame+prev.count>Math.ceil(header.duration*header.fps-1e-9))return;
+ lines.slice(0,prev.count).forEach((line,i)=>{
+  const frame=prev.firstFrame+i,slot=records[frame-header.firstFrame];
+  if(!slot)return;
   try{
    const r=JSON.parse(line);
-   if(r.frame===header.firstFrame+i&&r.key===header.key&&Number.isSafeInteger(r.bytes)&&
-       r.bytes>0&&r.bytes<=20<<20&&/^[a-f0-9]{64}$/.test(r.sha256))return r;
+   if(r.frame===frame&&r.key===keyFor(frame)&&Number.isSafeInteger(r.bytes)&&
+       r.bytes>0&&r.bytes<=20<<20&&/^[a-f0-9]{64}$/.test(r.sha256))slot.push({old,i,r});
   }catch{/* A damaged record is a cache miss. */}
-  return null;
  });
 }
 // Chrome's non-interlaced, 8-bit RGB(A) screenshots only. Treat any other encoding as a miss.
@@ -108,6 +162,14 @@ function candidate(dir,i,r,width,height){
  return null;
 }
 
+function firstValid(slot,header){
+ for(const {old,i,r} of slot||[]){
+  const png=candidate(old,i,r,header.pngWidth??header.width,header.pngHeight??header.height);
+  if(png)return {png,old};
+ }
+ return null;
+}
+
 function verifyMovie(path,{width,height,fps,count},audio){
  const result=spawnSync(process.env.MOTIONLAB_FFPROBE||'ffprobe',[
   '-v','error','-protocol_whitelist','file,pipe','-show_entries',
@@ -140,22 +202,25 @@ function finish(staged,output){
  unlinkSync(staged);
 }
 
-export function createCheckpoint({source,out,reuse,jobPath,jobBytes,audio,clip}){
+export function createCheckpoint({source,out,reuse,jobPath,jobBytes,audio,clip,cache=false,ranges}){
  const root=dirname(source),projects=resolve('projects'),parts=relative(projects,source).split(sep);
  requireThat(inside(projects,source)&&parts.length>=3,'Keep the scene in projects/<title>/<scene> for checkpointing');
  const project=join(projects,parts[0]);
  directory(projects);directory(project);directory(root);
  requireThat(out,'Missing --out');
- for(const name of [out,reuse].filter(Boolean)){
+ requireThat(!ranges||cache,'--ranges requires --cache yes');
+ const folders=reuse?(cache?reuse.split('|'):[reuse]):[];
+ requireThat(folders.length<=32&&folders.every(name=>name.trim()),'Expected 1–32 earlier renders');
+ for(const name of [out,...folders,ranges].filter(Boolean)){
   requireThat(!/^[\\/]{2}/.test(name)&&!(/^[a-z]:[^\\/]/i.test(name))&&
    (process.platform!=='win32'||!name.replace(/^[a-z]:/i,'').includes(':')),'Expected local paths');
  }
- const target=resolve(out),old=reuse&&resolve(reuse);
+ const target=resolve(out),sources=[...new Set(folders.map(folder=>resolve(folder)))];
  const separate=(a,b)=>!inside(a,b)&&!inside(b,a);
- for(const folder of [target,old].filter(Boolean)){
+ for(const folder of [target,...sources]){
   requireThat(inside(project,folder)&&separate(root,folder),'Keep render folders outside the scene in the same project');
  }
- if(old){
+ for(const old of sources){
   requireThat(separate(old,target),'Choose a fresh sibling output, outside the earlier render');
   directory(old);
   const marker=join(old,'.motionlab-owned');
@@ -164,11 +229,25 @@ export function createCheckpoint({source,out,reuse,jobPath,jobBytes,audio,clip})
  }
  if(!clip)requireThat(jobPath&&inside(project,jobPath)&&jobBytes,'Full checkpoints require an approved project --job');
  const initial=inventory(root);
+ const plan=assetRanges(ranges,project,root,initial);
  const sound=audio?hashFile(audio):null;
  const toolFiles=['render.mjs','render-checkpoint.mjs','lib.mjs','node_modules/playwright-core/package.json'];
  const tools=toolFiles.map(f=>hashFile(join(scripts,f)));
  const receipts=[],stats={reused:0,captured:0,controls:0};
- let header,records,executable,browserHash,previousHit=false,next;
+ // Only commit an interior hit after both surrounding controls match.
+ // Bound uncommitted bytes even on a 60 fps, high-entropy scene.
+ const pending=[];
+ let waitingBytes=0,freshThrough=-1;
+ function commit(i,bytes,reused){
+  const frame=header.firstFrame+i;
+  requireThat(i===receipts.length,'Unexpected checkpoint order');
+  const receipt={key:keyFor(frame),frame,bytes:bytes.length,sha256:digest(bytes)};
+  writeFileSync(join(target,frameName(i)),bytes,{flag:'wx'});
+  appendFileSync(path,JSON.stringify(receipt)+'\n');
+  receipts.push(receipt);
+  if(reused)stats.reused++;else stats.captured++;
+ }
+ let header,records,keyFor,executable,browserHash,previous,next,seeking;
  const path=join(target,journal);
  function unchanged(){
   directory(target);
@@ -176,40 +255,69 @@ export function createCheckpoint({source,out,reuse,jobPath,jobBytes,audio,clip})
   requireThat(hashFile(executable)===browserHash&&toolFiles.every((f,i)=>hashFile(join(scripts,f))===tools[i]),
    'Renderer changed during rendering');
   requireThat(inventory(root).hash===initial.hash,'Scene assets changed during rendering');
+  requireThat(!plan.file||hashFile(plan.file)===plan.hash,'Asset ranges changed during rendering');
  }
  return {
   stats,
+  sceneSha256:initial.hash,
+  beforeSeek(frame){seeking=frame},
   checkResource(file,bytes){
-   requireThat(initial.files.get(relative(root,file))===digest(bytes),'Scene asset changed: '+basename(file));
+   const path=relative(root,file),spans=plan.local.get(path);
+   requireThat(initial.files.get(path)===digest(bytes),'Scene asset changed: '+basename(file));
+   requireThat(!spans||spans.some(([start,end])=>seeking>=start&&seeking<end),
+    'Asset requested outside declared frame range: '+path);
   },
   begin(clock,runtime,binary){
    executable=realpathSync(resolve(binary));browserHash=hashFile(executable);
-   const key=digest(JSON.stringify({version:1,source:relative(project,source),tree:initial.hash,
-    clock,runtime,executable,browserHash,tools,node:process.version,os:[process.platform,process.arch,release()]}));
-   header={version:1,key,...clock};
-   records=oldRecords(old,header);
+   const version=cache?2:1;
+   // V2 keys share a scene clock. A clip may cover only part of that clock.
+   const {firstFrame,count,clip:preview,...sceneClock}=clock;
+   const key=digest(JSON.stringify({version,source:cache?basename(source):relative(project,source),tree:plan.tree,
+    clock:cache?sceneClock:clock,runtime,executable,browserHash,tools,node:process.version,os:[process.platform,process.arch,release()]}));
+   header={version,key,...clock};
+   keyFor=frameKeys(header,plan,initial);
+   records=Array.from({length:count},()=>[]);
+   for(const old of sources)readRecords(old,header,keyFor,records);
    writeFileSync(path,JSON.stringify(header)+'\n',{flag:'wx'});
   },
-  async capture(i,shoot){
-   const {width,height,fps,firstFrame,key}=header;
-   const png=i===0?candidate(old,0,records[0],width,height):next;
-   next=candidate(old,i+1,records[i+1],width,height);
-   // Every seek still runs. Compare the first and last cached poses and roughly one per second.
-   const control=png&&(!previousHit||i%fps===0||!next);
-   previousHit=Boolean(png);
+  async capture(i,shoot,retake){
+   const {fps,firstFrame}=header,frame=firstFrame+i;
+   requireThat(!plan.local.size||seeking===frame,'Missing seek for declared asset ranges');
+   const hit=i<=freshThrough?null:i===0?firstValid(records[0],header):next;
+   const png=hit?.png;
+   next=i+1<=freshThrough?null:firstValid(records[i+1],header);
+   // Seek every frame. Recheck both ends of each hit run and of every source switch.
+   const recover=cache&&typeof retake==='function';
+   const control=hit&&(previous!==hit.old||i%fps===0||next?.old!==hit.old||
+    (recover&&waitingBytes+png.length>64*1024*1024));
+   previous=hit?.old;
+   if(recover&&hit&&!control){
+    pending.push({i,png});waitingBytes+=png.length;
+    return;
+   }
    if(control){
-    if(!(await shoot()).equals(png)){
+    const fresh=await shoot();
+    if(!fresh.equals(png)){
+     if(recover){
+      // No pixel tolerance. Redraw both sides of the failed control. Unchecked
+      // candidates on the left have not yet appeared in the journal or on disk.
+      stats.redrawn=(stats.redrawn??0)+pending.length+1;
+      stats.mismatches=(stats.mismatches??0)+1;
+      for(const item of pending)commit(item.i,await retake(item.i),false);
+      pending.length=waitingBytes=0;
+      commit(i,fresh,false);
+      freshThrough=i+fps-1;previous=null;
+      return;
+     }
      writeFileSync(join(target,'checkpoint.invalid'),'Non-repeatable frame\n',{flag:'wx'});
      throw Error('Fresh control differs at frame '+(firstFrame+i)+'. Check determinism and render without --reuse');
     }
     stats.controls++;
+    for(const item of pending)commit(item.i,item.png,true);
+    pending.length=waitingBytes=0;
    }
-   const bytes=png||await shoot();
-   if(png&&!control)stats.reused++;else stats.captured++;
-   const receipt={key,frame:firstFrame+i,bytes:bytes.length,sha256:digest(bytes)};
-   writeFileSync(join(target,frameName(i)),bytes,{flag:'wx'});
-   appendFileSync(path,JSON.stringify(receipt)+'\n');
-   receipts.push(receipt);
+   requireThat(!pending.length,'Unverified frame interval');
+   commit(i,png||await shoot(),Boolean(png&&!control));
   },
   publish(staged,output){
    const expected=hashFile(staged);

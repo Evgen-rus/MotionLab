@@ -35,6 +35,22 @@ For a new true 3D shot, resolve the installed `target/release/scene3d.exe` in th
 
 Use actual frame rates, sizes and ranges for the shot. At 30 fps, this example samples engine time 1.0 s at frame index 30. The engine creates a new sequence folder with `manifest.json` and files such as `frame_000030.png`. Open the still and check at least two motion phases, then include the chosen real motion in the MotionLab preview. Use fresh paths for new takes and run the final-range `frames` command with the chosen final resolution and preset after storyboard approval.
 
+### Render changing geometry in one Rust process
+
+For new work check `schema batch --json` on the installed build. If a reviewed project pins the older executable, keep it intact and use the tested sibling build at `target/batch/release/scene3d.exe` for new batches. Verify the binary and schema before use. Keep `frames` for one animated scene and for anchor export. For generated JSON poses, put a plan next to their common parent and use `batch` instead of starting a process for each image.
+
+```json
+{"version":1,"frames":[{"scene":"shot/f0000.json","time":0},{"scene":"shot/f0001.json","time":0.03333333333333333}]}
+```
+
+```powershell
+& $engine batch $plan --preset final --width 1080 --height 1920 --threads 5 --out $freshDirectory --json
+```
+
+Use the actual local time for each pose. Only the order in the plan controls the output numbering. Hash-check the resulting PNGs against `manifest.json`. A batch can use different input times from the editorial clock. Compose the resulting plates by output index. Never interpret a batch as a fixed-FPS anchor manifest. Verify motion on a short run before the full pass.
+
+For native integration tests with a separate Cargo target, set `MOTIONLAB_TEST_BARI` to the absolute executable path and `MOTIONLAB_TEST_BARI_EXAMPLES` to the matching checkout's absolute `examples` directory for the test process. The standard build still resolves its examples automatically.
+
 ### Compose the sequence in MotionLab
 
 Keep the engine JSON, original assets, frame manifest and frames inside the scene directory. Copy [scene3d-layer.mjs](../assets/scene3d-layer.mjs) into that directory. Read `fps`, `start` and `count` from the generated manifest and use them in the authored HTML module. Use a relative sequence directory with a trailing slash. The layer shows the exact numbered PNG, so Workbench and the renderer can seek without a running engine or an external connection.

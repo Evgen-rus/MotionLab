@@ -21,7 +21,9 @@ const native = {
 
 function scratch(t) {
   assert.ok(isAbsolute(engine), 'MOTIONLAB_TEST_BARI must be an absolute path');
-  const examples = resolve(dirname(engine), '../../examples');
+  // A side-by-side build can live under a different Cargo target directory.
+  const examples = process.env.MOTIONLAB_TEST_BARI_EXAMPLES ?? resolve(dirname(engine), '../../examples');
+  assert.ok(isAbsolute(examples), 'MOTIONLAB_TEST_BARI_EXAMPLES must be an absolute path');
   const projects = join(root, 'projects');
   mkdirSync(projects, {recursive: true});
   assert.equal(realpathSync(projects), projects);

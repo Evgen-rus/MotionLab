@@ -156,6 +156,37 @@ Final render, after storyboard approval:
 
 With --job, MP4 rendering refuses jobs whose stage is not approved, approval.message is empty, or approval.source (relative to job.json) does not resolve to the input scene. This checks saved state, not authenticity of a chat message; never manufacture approval. The low-level renderer also supports direct invocation without a job for explicit standalone renders/tests; the studio workflow MUST supply --job. Optional --audio <local file> adds audio padded/trimmed to video length; default silent. Returns video.mp4, PNGs, frames.json and render.json. The loopback server serves only the scene directory, not the project or skill.
 
+### Fast drafts, reusable previews and delivery replay
+
+For a movement check, add `--draft auto` to a short clip. Layout, timing and frame rate stay in scene coordinates. Chrome renders at half density when the long side exceeds 960 px. The encoder pads a final odd edge by one pixel. Smaller scenes retain their dimensions. The result is `draft.mp4` (veryfast, CRF 23). Use full resolution for geometry QA, text approval and final delivery. A draft can never satisfy a full-size cache lookup.
+
+For a trusted deterministic scene, use `--cache yes` on the **first full-size preview** and on the final pass. It enables checkpoints, captures lossless PNGs through Chrome's fast encoder and can read several earlier folders separated by a quoted `|`. The previous strict single-range mode is still available below. The capture algorithm can also be chosen explicitly with `--capture fast` or `--capture standard`. The latter uses Playwright's regular screenshot. Keep the same algorithm for reuse. No global Chrome settings change.
+
+```powershell
+$r = '.agents/skills/motionlab/scripts/render.mjs'
+$p = 'projects/Пролёт по коридору'
+$s = "$p/версии/01/сцена/index.html"
+node $r --in $s --clip 1,4 --draft auto --out "$p/движение-01"
+node $r --in $s --clip 1,4 --cache yes --out "$p/проба-01"
+node $r --in $s --clip 4,6 --cache yes --out "$p/проба-02"
+# After approval, include the reviewed --audio when the cut has sound.
+node $r --in $s --job "$p/job.json" --cache yes --reuse "$p/проба-01|$p/проба-02" --out "$p/сборка-01"
+```
+
+**Changing one shot.** For images loaded by an independent seek, the agent can create a versioned JSON file outside the scene in the same project and pass `--ranges <file>` on every cached pass, including the first. Paths use forward slashes relative to the scene root. Intervals use absolute zero-based frames with exclusive ends.
+
+```json
+{"version":1,"assets":{"frames/f0000.png":[[0,1]],"shot-b.png":[[30,90],[120,150]]}}
+```
+
+Only explicitly listed PNG/JPEG resources are local to those intervals. A read outside an interval fails. Use this only when no preload, retained image or earlier seek can influence a later frame. Fonts, source code, the map itself and all unlisted assets invalidate the entire cache. With unknown dependencies omit the map. Files are selected by absolute frame index, with fresh checks at every source change and around misses. The renderer rechecks the current job and soundtrack. A review is still required if the cut changes.
+
+**Rerunning a completed directed cut.** Save `render.json → sceneSha256` in `job.deliverables.sceneSha256` alongside the delivered MP4 path, source and SHA-256. For a delivered job add `--replay yes` to a full invocation with its approved scene and cut audio. This verifies the delivered MP4, scene tree and accepted materials, leaves the job untouched and creates `replay.mp4` separately. It reproduces the reviewed cut. A separately mixed delivery can have different audio. For older jobs missing the tree digest, independently verify every input against the original project and supply its verified tree digest via `--scene-hash`. An existing delivery digest always wins. Never change a job stage to bypass review.
+
+In range mode, a differing fresh control discards the uncommitted images since the previous match. The renderer redraws that interval, the failed control and the rest of the next second. It keeps at most 64 MiB of uncommitted interior PNGs. Inspect `checkpoint.mismatches` if present. No pixel tolerance is applied. Regular `--checkpoint yes` without range mode keeps its strict abort behavior.
+
+Read `frames.json → timingMs` for setup, frame processing, encoding, verification and elapsed time. The frame phase includes seeks, resource checks, PNG work and writes. New PNG compression can use more disk. Check both pixel differences and peak storage on a representative scene before changing defaults.
+
 ### Resume a local HTML render
 
 Use this only for trusted, deterministic, local scenes with packaged fonts and media. Leave normal stills and visual QA fresh. The first run opts in with `--checkpoint yes`. To continue after interruption, supply `--reuse` instead, pointing at the previous attempt with its `checkpoint.ndjson` and numbered PNGs. Always choose a **new** sibling output outside the scene and the previous attempt in the same `projects/<title>/` directory. Keep the previous attempt intact.
