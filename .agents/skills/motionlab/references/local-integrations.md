@@ -35,6 +35,15 @@ For a new true 3D shot, check the installed `target/release/scene3d.exe` in the 
 
 Use actual frame rates, sizes and ranges for the shot. At 30 fps, this example samples engine time 1.0 s at frame index 30. The engine creates a new sequence folder with `manifest.json` and files such as `frame_000030.png`. Open the still and check at least two motion phases, then include the chosen real motion in the MotionLab preview. Use fresh paths for new takes and run the final-range `frames` command with the chosen final resolution and preset after storyboard approval.
 
+### Focus, exposure and light
+
+Check `schema lens`, `schema cinema` and `schema lighting` on the chosen BARI binary. If a delivered job pins the old executable, preserve it. Build separately in BARI with `cargo build --locked --release --target-dir target/cinema --bin scene3d`. Use that exact `target/cinema/release/scene3d.exe` for validation, rendering and the viewer. See BARI's matching examples and `docs/lens.md`, `docs/lighting.md`, `docs/cinema.md`.
+
+- Track the eyes, label or other readable detail with `lens.focus_node` plus a local `focus_offset`. Confirm the effective ID in `inspect`. Use `focus_keys` for a deliberate change of subject. Judge the silhouette, point highlights and focus at final size. The radius limit is in output pixels.
+- Use `lighting.panels` on materials with `studio_reflection`. Place `lighting.volumes` behind the subject and check silhouette occlusion. These are oriented luminous volumes and reflections of rectangular cards. They do not provide general indirect illumination.
+- For continuous motion try `cinema.shutter_seconds` of half a frame with `samples` set to 3. A sequence of unrelated static JSON files at time 0 cannot provide intermediate poses. Leave those exposures off. Projection anchors always come from the centre of the exposure.
+- Compare the same camera, timing, geometry, typography, compositing and output size. Vary only the named optical settings. Keep captions in MotionLab above the BARI plate. Avoid doubling bloom at compositing. Compare a preview and a target-size frame before committing to the shot. Inspect `lens_ms`, `shutter_samples`, `resolve_ms` and the whole frame cost. A 4K frame with active lens exceeds the current CPU pass budget.
+
 ### Character motion and shape changes
 
 Check `schema ik`, `schema skin`, `schema morph` and the `morph` shape in `schema particles` on the exact executable. A separate build can be made in BARI with `cargo build --release --locked --target-dir target/pose --bin scene3d --examples`. Use `target/pose/release/scene3d.exe` and matching examples. For a fixed skeleton use one scene and `frames`. For an existing sequence of per-frame poses keep its source times and use `batch`.
