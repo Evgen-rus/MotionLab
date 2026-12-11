@@ -24,7 +24,7 @@ Record the imported manifest, analysis and copied source as project-relative pat
 
 ## New 3D shots with BARI 3D
 
-For a new true 3D shot, resolve the installed `target/release/scene3d.exe` in the engine checkout. Read its `docs/scene-cli.md`, use the live schema to author scene JSON, and keep it with its mesh and texture assets under the MotionLab scene folder. Use the engine's declared asset formats. Use only a separate local engine build if the expected binary is missing, following its own instructions. Keep existing editable HTML and Three.js scenes on their current path unless the user asks to rebuild them.
+For a new true 3D shot, check the installed `target/release/scene3d.exe` in the engine checkout. Read its `docs/scene-cli.md`, use the live schema to author scene JSON, and keep the scene and its resources together in a private working folder. For engine trials use BARI's `.bari-work/<task>/` and bring only the checked plates and necessary manifests into the local MotionLab project. If an approved project pins an earlier executable, preserve it and use a separate Cargo target for features missing from that binary. Keep existing editable HTML and Three.js scenes on their current path unless the user asks to rebuild them.
 
 ```powershell
 & $engine schema scene --json
@@ -34,6 +34,16 @@ For a new true 3D shot, resolve the installed `target/release/scene3d.exe` in th
 ```
 
 Use actual frame rates, sizes and ranges for the shot. At 30 fps, this example samples engine time 1.0 s at frame index 30. The engine creates a new sequence folder with `manifest.json` and files such as `frame_000030.png`. Open the still and check at least two motion phases, then include the chosen real motion in the MotionLab preview. Use fresh paths for new takes and run the final-range `frames` command with the chosen final resolution and preset after storyboard approval.
+
+### Character motion and shape changes
+
+Check `schema ik`, `schema skin`, `schema morph` and the `morph` shape in `schema particles` on the exact executable. A separate build can be made in BARI with `cargo build --release --locked --target-dir target/pose --bin scene3d --examples`. Use `target/pose/release/scene3d.exe` and matching examples. For a fixed skeleton use one scene and `frames`. For an existing sequence of per-frame poses keep its source times and use `batch`.
+
+- For a grip, move a target and set the elbow pole on the bend side. Use the Rust `track_node` example to measure wrist–target distance and both link lengths across the shot. Verify at least one intermediate pose and a reverse seek. See BARI's `docs/rig.md`.
+- Use `skins` for a weighted mesh and `morphs` for two shapes with identical triangle indices and corresponding vertices. BARI applies the shape first. Verify the neutral expression, maximum deformation, shadows and return to rest. See `docs/deformation.md`.
+- For dissimilar surfaces, sample equal point counts using `sample_surface`. Keep both sets in the same coordinate system, pair them deliberately and specify a duration, arc and stagger. Check the emitter's initial velocity, spread, forces, depth and lifetime. See `docs/particle-morph.md`.
+
+Compare equal time ranges with identical source cameras, optics, grades, overlays and output scale. Keep technical comparisons separate from a delivered cut and its approval. For a motion comparison supply a playable short clip.
 
 ### Render changing geometry in one Rust process
 
