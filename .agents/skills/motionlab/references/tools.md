@@ -156,6 +156,23 @@ Final render, after storyboard approval:
 
 With --job, MP4 rendering refuses jobs whose stage is not approved, approval.message is empty, or approval.source (relative to job.json) does not resolve to the input scene. This checks saved state, not authenticity of a chat message; never manufacture approval. The low-level renderer also supports direct invocation without a job for explicit standalone renders/tests; the studio workflow MUST supply --job. Optional --audio <local file> adds audio padded/trimmed to video length; default silent. Returns video.mp4, PNGs, frames.json and render.json. The loopback server serves only the scene directory, not the project or skill.
 
+### Resume a local HTML render
+
+Use this only for trusted, deterministic, local scenes with packaged fonts and media. Leave normal stills and visual QA fresh. The first run opts in with `--checkpoint yes`. To continue after interruption, supply `--reuse` instead, pointing at the previous attempt with its `checkpoint.ndjson` and numbered PNGs. Always choose a **new** sibling output outside the scene and the previous attempt in the same `projects/<title>/` directory. Keep the previous attempt intact.
+
+```powershell
+$tools = '.agents/skills/motionlab/scripts'
+$v = 'projects/Пролёт по коридору/версии/01'
+node "$tools/render.mjs" --in "$v/сцена/index.html" --clip 2,6 --checkpoint yes --out "$v/фрагмент-01"
+node "$tools/render.mjs" --in "$v/сцена/index.html" --clip 2,6 --reuse "$v/фрагмент-01" --out "$v/фрагмент-02"
+```
+
+For a full render, omit `--clip` and supply the current approved `--job` on **each** invocation. Keep the job unchanged while rendering. Supply the desired `--audio` on each run. The encoder always reads the current audio and uses the actual frame-grid start of the clip. A changed recording outside the scene can reuse unchanged images. Changes to timing or the scene itself require fresh pictures and any applicable storyboard approval.
+
+The cache key covers the HTML entry, the entire scene directory (including fonts, nested files and media), local renderer code, Playwright package, Chrome executable and runtime, OS, dimensions, frame rate, duration, first source frame, count and preview/full mode. Keep unrelated outputs elsewhere. No links in the scene tree. Limits are 32 nested levels, 16,384 entries, 2 GiB per file, 8 GiB total. A cache miss captures a fresh picture. Each reused PNG needs a complete matching record, correct dimensions, SHA-256, PNG integrity and an intact bounded image stream. Each seek still runs. A new screenshot checks both ends of every contiguous reused segment and approximately one frame per second. A mismatch aborts the attempt. Inspect determinism, then start a new folder without `--reuse`.
+
+The journal is a recovery aid for trusted local files. Hashes beside the PNGs cannot prove the origin of an untrusted or deliberately rewritten cache. Do not resume live, random, system-font-dependent or untrusted scenes. The first run and very short clips may be slower due to verification. A partial attempt has no completed export manifest. Ignore `.pending.mp4`. A successful checkpoint render decodes the staged movie with ffprobe, verifies the frame clock, inputs and current approval, then publishes the MP4. Read `frames.json → checkpoint` for reused and freshly captured counts. Controls are included in the captured count. Run normal video, visual and audio checks before delivery.
+
 Review:
 `node "<skill>/scripts/sheet.mjs" --frames "projects/Пролёт по коридору/версии/01/рендер-01" --out "projects/Пролёт по коридору/версии/01/листы-01"`
 `node "<skill>/scripts/compare.mjs" --ref "projects/Пролёт по коридору/референс-01/кадры" --clone "projects/Пролёт по коридору/версии/01/рендер-01" --out "projects/Пролёт по коридору/версии/01/сравнение-01"`

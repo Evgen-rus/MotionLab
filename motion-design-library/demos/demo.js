@@ -18,9 +18,20 @@ window.__video={duration:10,fps:30,size:[W,H],async seek(t){
  ctx.resetTransform();ctx.globalAlpha=1;ctx.fillStyle='#142c32';ctx.fillRect(0,0,W,H);
  if(part===0){const word='ДВИЖЕНИЕ',step=U*.095;for(let i=0;i<word.length;i++){const p=clamp((dt-i*2/60)/(14/60)),e=1-(1-p)**5;ctx.save();ctx.beginPath();ctx.rect(0,cy-U*.13,W,U*.25);ctx.clip();text(word[i],cx+(i-(word.length-1)/2)*step,cy+U*.23*(1-e),U*.115);ctx.restore()}}
  if(part===1){const p=clamp(dt/(8/60)),e=expo(p);for(let j=3;j>=0;j--){ctx.save();ctx.translate(cx-j*.06*W*(1-e),cy);ctx.scale(1.6-.6*e,1.6-.6*e);ctx.globalAlpha=j?[0,.35,.2,.1][j]*Math.max(0,1-dt/.1):1;text('ИМПУЛЬС',0,0,U*.12);ctx.restore()}if(dt<1/60){ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(0,0,W,H)}}
- if(part===2){ctx.fillStyle='#e95531';ctx.fillRect(0,0,W,H);text('ДАЛЬШЕ',cx,cy,U*.12);const p=clamp((dt-.2)/.1),e=p===0?0:2**(10*(p-1));ctx.save();ctx.beginPath();ctx.arc(cx+U*.28,cy+U*.04,U*.018+(Math.hypot(W,H))*e,0,Math.PI*2);ctx.clip();ctx.fillStyle='#f3bd42';ctx.fillRect(0,0,W,H);ctx.restore();if(dt<.2){ctx.save();ctx.translate(-W*clamp((dt-(.2-4/60))/(4/60)),0);text('ВПЕРЁД',cx,cy);ctx.restore()}}
+ if(part===2){
+  ctx.fillStyle='#e95531';ctx.fillRect(0,0,W,H);
+  if(dt<.2){
+   ctx.save();ctx.translate(-W*clamp((dt-(.2-4/60))/(4/60)),0);
+   text('ВПЕРЁД',cx,cy);ctx.restore();
+  }
+  const p=clamp((dt-.2)/.1),e=p===0?0:2**(10*(p-1));
+  ctx.save();ctx.beginPath();
+  ctx.arc(cx+U*.28,cy+U*.04,U*.018+Math.hypot(W,H)*e,0,Math.PI*2);
+  ctx.clip();ctx.fillStyle='#f3bd42';ctx.fillRect(0,0,W,H);
+  text('ДАЛЬШЕ',cx,cy,U*.12,'#142c32');ctx.restore();
+ }
  if(part===3){for(let j=4;j>=1;j--)morph(Math.max(0,dt-j/60),`rgba(245,240,223,${.45/j})`);morph(dt)}
  if(part===4){if(dt<5/60)panel('СЦЕНА A',-W*(clamp(dt/(5/60))**4),'#23606b');else if(dt<6/60){ctx.save();ctx.translate(cx,cy);ctx.scale(5,.85);text('СЦЕНА A',0,0,U*.12,'#f3bd42');ctx.restore()}else panel('СЦЕНА B',W*(1-out4(clamp((dt-6/60)/(6/60)))),'#9c3828')}
- text(names[part],cx,H*.12,Math.min(U*.037,W*.042),'#ffffff');
+ text(names[part],cx,H*.12,Math.min(U*.037,W*.042),part===2&&t>=4.3?'#142c32':'#ffffff');
  }};
 window.__video.seek(0);

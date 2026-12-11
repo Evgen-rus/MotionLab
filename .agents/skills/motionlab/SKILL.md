@@ -65,6 +65,8 @@ For a product ad, interface demo or explanatory video, see the optional [runnabl
 
 Use BARI 3D (AI Native 3D Engine) first for new true 3D shots when its local executable is available. Follow [local integrations](references/local-integrations.md) for scene validation, stills, frame sequences and deterministic composition in MotionLab. Use HTML/CSS/SVG for titles, cards and 2D transitions. If the Rust engine is unavailable or a required feature is unsupported, report the reason and use the existing local 3D route as needed. For the Three.js fallback, follow the [3D recipes](../../../motion-design-library/3d.md), bundle the pinned modules and assets in the scene directory and drive the camera, objects, lighting and overlays from `window.__video.seek(t)`. Check the scene in Workbench and with the regular renderer.
 
+For a 3D shot with tight framing, interacting motion or a spatial transition, use the optional [cinematic staging recipes](../../../motion-design-library/cinematic-staging.md). Check the blocking at the entry, action, seam and landing as applicable. Resolve framing and clearances in the source scene before surfacing and lighting. Bring the checked motion to the existing preview and storyboard review. Simple shots can go directly to visual authoring.
+
 Use the fewest stills that convey the choice: initially 1 per option, then 2–3 for the chosen storyboard. Keep explanations brief. Do not render three complete videos just to choose a design, generate images when CSS/SVG suffices, install a design UI/service, or repeatedly read large sources. Preview at real output aspect ratio; reduce display size, not change the composition. The scene used for previews is the basis of final motion.
 
 ### Optional offline 3D asset library

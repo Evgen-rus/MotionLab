@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "seed": 21,
+  "camera": {"position": [0.35, 1.52, 4.7], "target": [0, 1.45, -4.9], "fov_deg": 46, "near": 0.017},
+  "mirror": {"position": [0, 1.45, 0], "size": [3.75, 2.7]},
+  "sun": {"direction": [-0.42, 1, 0], "color": [0.89, 0.94, 1], "shadow_extent": 7},
+  "atmosphere": {"ambient": 0.5, "sky_top": [0.042, 0.09, 0.12], "sky_horizon": [0.12, 0.19, 0.23]},
+  "materials": {
+    "wall": {"color": [0.058, 0.14, 0.18]},
+    "frame": {"color": [0.4, 0.56, 0.59], "specular": 0.55, "roughness": 0.25},
+    "rim": {"color": [0.18, 0.68, 0.69], "emission": 0.23},
+    "insert": {"color": [0.88, 0.49, 0.18], "emission": 0.17},
+    "plate": {"color": [0.12, 0.29, 0.33]}
+  },
+  "components": {
+    "end": [
+      {"id": "plate", "material": "plate", "geometry": {"kind": "box", "size": [2.45, 1.7, 0.22], "bevel": 0.09}},
+      {
+        "id": "ring", "material": "rim", "transform": {"position": [-0.38, 0.02, 0], "rotation": [90, 0, 0]},
+        "geometry": {"kind": "ring", "radius": 0.59, "tube": 0.16}
+      },
+      {
+        "id": "marker", "material": "insert", "transform": {"position": [0.65, 0.28, 0]},
+        "geometry": {"kind": "box", "size": [0.15, 0.74, 0.30], "bevel": 0.035}
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "reflection-source", "component": "end",
+      "transform": {"position": [0.04, 1.44, 5.45]}
+    },
+    {
+      "id": "destination", "component": "end",
+      "transform": {"position": [0.04, 1.44, -5.45]}
+    },
+    {"id": "frame-left", "material": "frame", "transform": {"position": [-1.92, 1.45, 0]}, "geometry": {"kind": "box", "size": [0.09, 2.88, 0.14], "bevel": 0.026}},
+    {"id": "frame-right", "material": "frame", "transform": {"position": [1.92, 1.45, 0]}, "geometry": {"kind": "box", "size": [0.09, 2.88, 0.14], "bevel": 0.026}},
+    {"id": "frame-top", "material": "frame", "transform": {"position": [0, 2.85, 0]}, "geometry": {"kind": "box", "size": [3.92, 0.10, 0.14], "bevel": 0.026}},
+    {"id": "frame-base", "material": "frame", "transform": {"position": [0, 0.055, 0]}, "geometry": {"kind": "box", "size": [3.92, 0.08, 0.14], "bevel": 0.02}},
+    {"id": "left-wall", "material": "wall", "transform": {"position": [-4.5, 1.45, 0]}, "geometry": {"kind": "box", "size": [5.08, 5.0, 0.16]}},
+    {"id": "right-wall", "material": "wall", "transform": {"position": [4.5, 1.45, 0]}, "geometry": {"kind": "box", "size": [5.08, 5.0, 0.16]}},
+    {"id": "floor", "material": "wall", "transform": {"position": [0, -0.12, 0]}, "geometry": {"kind": "box", "size": [18, 0.24, 22]}}
+  ],
+  "animation": [
+    {
+      "target": "$camera", "property": "position",
+      "keys": [
+        {"time": 0, "value": [0.35, 1.52, 4.7]},
+        {"time": 0.6, "value": [0.29, 1.50, 3.85]},
+        {"time": 1.65, "value": [0.05, 1.45, 0.28]},
+        {"time": 2.05, "value": [-0.03, 1.45, -1.08]},
+        {"time": 3, "value": [-0.17, 1.45, -3.2]}
+      ]
+    }
+  ]
+}

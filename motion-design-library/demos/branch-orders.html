@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Заказы по филиалам · учебные данные</title>
+<style>
+@font-face {font-family:Manrope;src:url(fonts/Manrope-Variable.ttf);font-weight:200 800;font-display:block}
+* {box-sizing:border-box}
+body {margin:0;background:#f7f5ed;color:#172e37;font:650 24px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+main {width:960px;height:540px;position:relative;overflow:hidden}
+#tag {position:absolute;left:60px;top:39px;display:flex;align-items:center;gap:14px;letter-spacing:2.4px;font-size:15px;font-weight:800}
+#tag::before {content:"";width:26px;height:16px;background:linear-gradient(#007665 0 6px,transparent 6px 10px,#db542b 10px);clip-path:polygon(0 0,100% 0,100% 42%,64% 42%,64% 100%,0 100%)}
+h1 {position:absolute;top:72px;left:58px;margin:0;font-weight:800;font-size:48px;letter-spacing:-1.9px}
+#month {position:absolute;right:60px;top:86px;font-weight:700;font-size:30px;letter-spacing:-.6px}
+#axis {position:absolute;top:177px;left:220px;width:600px;height:192px}
+.tick {position:absolute;top:0;height:100%;width:1px;background:#d7d9ce}
+.tick:first-child {background:#8f9b99}
+.tick span {position:absolute;top:200px;transform:translateX(-50%);font-size:18px;color:#536568;font-weight:650}
+.row {position:absolute;left:220px;height:64px;display:flex;align-items:center}
+.name {position:absolute;right:calc(100% + 28px);font-size:27px;font-weight:750;letter-spacing:-.4px}
+.bar {height:100%}
+.value {position:absolute;left:calc(100% + 10px);padding:0 6px;background:#f7f5ed;font-size:34px;letter-spacing:-1px;font-weight:800}
+.value:empty {display:none}
+footer {position:absolute;left:60px;right:60px;top:438px;display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid #c7cfc4;padding-top:18px}
+#lead {font-size:24px;font-weight:750;letter-spacing:-.4px}
+#unit {font-weight:650;font-size:18px;color:#536568}
+</style>
+<main data-scene-id="orders" data-scene-name="Заказы по филиалам" data-start="0" data-end="5">
+  <div id="tag" data-qa-safe data-qa-disjoint="text">УЧЕБНЫЕ ДАННЫЕ</div>
+  <h1 data-qa-safe data-qa-disjoint="text" data-element-id="title" data-element-name="Заказы по филиалам" data-element-type="Текст" data-start="0" data-end="5" data-motion="Неподвижный заголовок">Заказы по филиалам</h1>
+  <div id="month" data-qa-safe data-qa-disjoint="text" data-element-id="month" data-element-name="Месяц" data-element-type="Текст" data-start="0" data-end="5" data-motion="Два состояния и переход между ними"></div>
+  <div id="axis"></div>
+  <footer><span id="lead" data-qa-safe data-qa-disjoint="text"></span><span id="unit" data-qa-safe data-qa-disjoint="text">Количество заказов</span></footer>
+</main>
+<script>
+const series = [
+  {name:'Север',color:'#007665',counts:[48,72]},
+  {name:'Юг',color:'#db542b',counts:[64,56]}
+];
+const months = ['Март','Апрель'];
+const axis = document.querySelector('#axis');
+const month = document.querySelector('#month');
+const lead = document.querySelector('#lead');
+const step = 20;
+const ceiling = step * Math.ceil(Math.max(1,...series.flatMap(row=>row.counts))/step);
+const scale = axis.clientWidth / ceiling;
+function element(parent,tag,cls,text='') {
+  const el = document.createElement(tag);
+  el.className=cls;
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+for (let n=0;n<=ceiling;n+=step) {
+  const tick=element(axis,'div','tick');
+  tick.style.left=n*scale+'px';
+  element(tick,'span','label',n).dataset.qaSafe='';
+}
+const rows=series.map(({name,color,counts},i)=>{
+  const row=element(document.querySelector('main'),'div','row');
+  Object.assign(row.dataset,{elementId:'branch-'+i,elementName:name,elementType:'Диаграмма',
+    start:'0',end:'5',motion:'Смена месяца на общей шкале от нуля'});
+  row.style.top=192+i*98+'px';
+  const label=element(row,'span','name',name);
+  const bar=element(row,'div','bar');
+  bar.style.background=color;
+  const value=element(row,'span','value');
+  for (const part of [label,bar,value]) {
+    part.dataset.qaSafe='';
+    part.dataset.qaDisjoint='text';
+  }
+  return {counts,bar,value};
+});
+const fonts = Promise.all([650,700,750,800].map(w=>document.fonts.load(w+' 24px Manrope','Заказы 0123456789')));
+window.__video={size:[960,540],fps:30,duration:5,async seek(t) {
+  if ((await fonts).some(group=>!group.length)) throw Error('Manrope unavailable');
+  const p=t<=2?0:t>=2.8?1:(t-2)/0.8;
+  const eased=p*p*(3-2*p);
+  const moving=p>0 && p<1;
+  const index=p===1?1:0;
+  month.textContent=moving?months.join(' → '):months[index];
+  for (const {bar,value,counts} of rows) {
+    bar.style.width=scale*(counts[0]+(counts[1]-counts[0])*eased)+'px';
+    value.textContent=moving?'':counts[index];
+  }
+  const difference=series[0].counts[index]-series[1].counts[index];
+  const leader=series[difference>0?0:1].name;
+  const gap=Math.abs(difference);
+  const unit=gap%100>=11 && gap%100<=14?'заказов':gap%10===1?'заказ':gap%10>=2 && gap%10<=4?'заказа':'заказов';
+  lead.textContent=moving?'':difference===0?'Поровну':'«'+leader+'» впереди на '+gap+' '+unit;
+}};
+window.__video.seek(0);
+</script>
+</html>

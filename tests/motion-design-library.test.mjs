@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -22,9 +23,27 @@ test('five effects seek independently in both formats without network',{timeout:
  await page.goto(pathToFileURL(`${root}/demos/${name}.html`).href);
  assert.deepEqual(await page.evaluate(()=>window.__video.size),size);
  const frame=async t=>page.evaluate(async t=>{await window.__video.seek(t);return document.querySelector('canvas').toDataURL()},t);
- const times=[0,.1,.4,2,2.05,2.2,4,4.05,4.2,6,6.2,6.5,8,8.09,8.15,8.4,9.9];
+ const times=[0,.1,.4,2,2.05,2.2,4,4.05,4.2,4.27,4.4,6,6.2,6.5,8,8.09,8.15,8.18,8.4,9.9];
  const expected=new Map();for(const t of times)expected.set(t,await frame(t));
  for(const [a,b] of [[0,.1],[2,2.05],[4,4.2],[6,6.2],[8,8.09]])assert.notEqual(expected.get(a),expected.get(b),'effect changes over time');
+ // Only the outgoing word before the dot opens, then the next word inside the expanding circle.
+ // Decode the existing snapshots outside Chrome. Repeated getImageData can change the canvas backend.
+ const ink=t=>{
+   const [w,h]=size;
+   const png=Buffer.from(expected.get(t).split(',')[1],'base64');
+   const pixels=execFileSync(process.env.MOTIONLAB_FFMPEG || 'ffmpeg',['-v','error','-i','pipe:0','-pix_fmt','rgb24','-f','rawvideo','pipe:1'],
+     {input:png,windowsHide:true,maxBuffer:w*h*4,timeout:15000});
+   assert.equal(pixels.length,w*h*3);
+   let light=0,dark=0;
+   for(let i=w*h*.4*3;i<w*h*.6*3;i+=3){
+     if(pixels[i+2]>200)light++;
+     if(pixels[i]<40)dark++;
+   }
+   return [light,dark];
+ };
+ const [outgoing,leak]=ink(4.05),[old,incoming]=ink(4.4);
+ assert.ok(outgoing>1000 && !leak && !old && incoming>1000);
+ assert.deepEqual(ink(4.2),[0,0],'no next word outside the closed mask');
  for(const t of [...times].reverse())assert.equal(await frame(t),expected.get(t),`${name} ${t}`);
  await page.evaluate(()=>window.__video.fps=60);
  for(const t of times)assert.equal(await frame(t),expected.get(t),`fps independence ${t}`);

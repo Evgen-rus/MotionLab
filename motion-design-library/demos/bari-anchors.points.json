@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "anchors": [
+    {"name": "sensor", "node": "/module/slider/led", "point": [0, 0, 0.026]}
+  ]
+}
