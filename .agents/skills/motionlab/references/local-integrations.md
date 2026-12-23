@@ -24,6 +24,8 @@ Record the imported manifest, analysis and copied source as project-relative pat
 
 ## New 3D shots with BARI 3D
 
+For an editable environment or several camera routes through one location, use the [world builder](../../../../motion-design-library/worlds/README.md). Keep the world description, routes and mesh parts together. Change layers with `build` in a new directory, passing the prior build for verified mesh reuse. Use `shot` to change only the camera. Validate each result against the installed BARI. Check the live schema before using extended materials, scene quality settings or larger geometry budgets. Inspect a second angle and the route endpoints before a long run. The [sequence runner](../../../../motion-design-library/research/benchmark.md#как-продолжить-серию-bari) supports verified restarts, optional pauses and lower Windows process priority.
+
 For a new true 3D shot, check the installed `target/release/scene3d.exe` in the engine checkout. Read its `docs/scene-cli.md`, use the live schema to author scene JSON, and keep the scene and its resources together in a private working folder. For engine trials use BARI's `.bari-work/<task>/` and bring only the checked plates and necessary manifests into the local MotionLab project. If an approved project pins an earlier executable, preserve it and use a separate Cargo target for features missing from that binary. Keep existing editable HTML and Three.js scenes on their current path unless the user asks to rebuild them.
 
 ```powershell

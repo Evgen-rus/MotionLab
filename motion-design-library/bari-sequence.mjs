@@ -29,7 +29,7 @@ function parse(data) {
 
 export function planRanges(input) {
   const allowed = new Set(['engine','scene','out','reuse','anchors','occlusion','fps','start',
-    'count','chunk','threads','width','height','preset']);
+    'count','chunk','threads','width','height','preset','low-priority','pause-ms']);
   for(const name of Object.keys(input)) requireThat(allowed.has(name),'Unknown option --'+name);
   const integer = (name, fallback, min, max) => {
     const value = input[name] ?? fallback;
@@ -44,13 +44,17 @@ export function planRanges(input) {
   const fps=integer('fps',undefined,1,240), start=integer('start',0,0,0xffffffff);
   const count=integer('count',undefined,1,4096), chunk=integer('chunk',24,1,4096);
   const threads=integer('threads',undefined,1,64);
+  // Scheduling does not alter pixels or invalidate an otherwise reusable range.
+  const pauseMs=integer('pause-ms',0,0,60000);
+  const priority=input['low-priority']??'no';
+  requireThat(['yes','no'].includes(priority),'Use --low-priority yes or no');
   requireThat((start+count-1)/fps<=10000000,'BARI time limit exceeded');
   const occlusion=input.occlusion ?? (input.anchors?'yes':'no');
   requireThat(['yes','no'].includes(occlusion) && (occlusion==='no'||input.anchors),
     'Use --occlusion yes only with --anchors');
   const ranges=[];
   for(let at=start;at<start+count;at+=chunk) ranges.push({start:at,count:Math.min(chunk,start+count-at)});
-  return {settings:{preset,width,height,fps,threads,occlusion},start,count,ranges};
+  return {settings:{preset,width,height,fps,threads,occlusion},start,count,ranges,pauseMs,lowPriority:priority==='yes'};
 }
 
 function regular(file, limit) {
@@ -232,7 +236,7 @@ function restore(old,key,identity,range) {
 }
 
 export function renderSequence(input,progress=()=>{}) {
-  const {settings,start,count,ranges}=planRanges(input);
+  const {settings,start,count,ranges,pauseMs,lowPriority}=planRanges(input);
   for(const k of ['out','reuse','engine','scene','anchors']) if(input[k]!==undefined) localPath(input[k]);
   requireThat(input.out && input.scene && input.engine && isAbsolute(input.engine),
     'Supply --scene, --out and an absolute path to a trusted --engine');
@@ -262,6 +266,7 @@ export function renderSequence(input,progress=()=>{}) {
     } else {
       const {occlusion,...params}=settings;
       const options=Object.entries({...params,...range}).flatMap(([k,v])=>['--'+k,String(v)]);
+      if(lowPriority) options.push('--low-priority');
       if(anchors) options.push('--anchors',anchors);
       if(occlusion==='yes') options.push('--anchor-occlusion');
       const result=bari(engine,['frames',scene,...options,'--out',dir]);
@@ -277,6 +282,9 @@ export function renderSequence(input,progress=()=>{}) {
     frames.push(...m.frames);
     if(sidecar) projections.push(...sidecar.frames);
     progress({...range,reused:Boolean(prior)});
+    if(!prior && pauseMs && range.start+range.count<start+count){
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,pauseMs);
+    }
   }
   requireThat(JSON.stringify(identify(engine,scene,anchors,settings))===JSON.stringify(identity),
     'Inputs changed during render. Start a new run with --reuse.');

@@ -22,6 +22,21 @@ test('ranges use absolute indices, a short tail and explicit BARI bounds',()=>{
   }
 });
 
+test('sequence pacing is optional and does not change cache identity',()=>{
+  const plan=planRanges(options);
+  assert.equal(plan.pauseMs,0);
+  assert.equal(plan.lowPriority,false);
+  const paced=planRanges({...options,'low-priority':'yes','pause-ms':'60000'});
+  assert.equal(paced.pauseMs,60000);
+  assert.equal(paced.lowPriority,true);
+  assert.deepEqual(paced.settings,plan.settings);
+  assert.deepEqual(paced.ranges,plan.ranges);
+  for(const value of [-1,60001,0.5,'later']){
+    assert.throws(()=>planRanges({...options,'pause-ms':value}),/pause-ms|Invalid number/);
+  }
+  assert.throws(()=>planRanges({...options,'low-priority':'maybe'}),/low-priority/);
+});
+
 test('reject network and device inputs before any engine call',()=>{
   for(const name of ['engine','scene','anchors','out','reuse']) {
     for(const value of ['//example.invalid/share/scene3d.exe','\\\\?\\C:\\device','C:driveRelative']) {
@@ -76,7 +91,8 @@ test('process exit leaves a reusable range, no complete manifest, and no mutable
   assert.equal(existsSync(join(partial,'manifest.json')),false);
   assert.ok(existsSync(join(partial,'.parts','000012','checkpoint.json')));
   const resumed=path('resumed');
-  const r=renderSequence({...run,out:resumed,reuse:partial});
+  const r=renderSequence({...run,out:resumed,reuse:partial,
+    'low-priority':process.platform==='win32'?'yes':'no','pause-ms':1});
   assert.deepEqual([r.reused,r.rendered],[2,3]);
   const expected=read(join(resumed,'manifest.json')).frames.map(f=>f.sha256);
   const first='frame_000012.png';

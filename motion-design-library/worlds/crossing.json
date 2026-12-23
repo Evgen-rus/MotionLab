@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "seed": 2718,
+  "home": [
+    0,
+    [
+      16,
+      15,
+      29
+    ],
+    [
+      0,
+      4,
+      0
+    ],
+    54
+  ],
+  "routes": {
+    "bank": [
+      [
+        0,
+        [
+          12,
+          9,
+          24
+        ],
+        [
+          0,
+          4,
+          0
+        ],
+        54
+      ],
+      [
+        3,
+        [
+          2,
+          14,
+          22
+        ],
+        [
+          0,
+          4,
+          0
+        ],
+        51
+      ],
+      [
+        6,
+        [
+          -12,
+          10,
+          20
+        ],
+        [
+          0,
+          3,
+          -2
+        ],
+        53
+      ]
+    ]
+  },
+  "environment": {
+    "sun": {
+      "direction": [
+        0.7,
+        1,
+        0.65
+      ],
+      "shadow_center": [
+        0,
+        5,
+        0
+      ],
+      "shadow_extent": 30,
+      "shadow_bias": 0.2
+    },
+    "atmosphere": {
+      "fog_density": 0.008
+    }
+  },
+  "materials": {
+    "ground": {
+      "color": [
+        0.27,
+        0.41,
+        0.25
+      ]
+    },
+    "cliff": {
+      "color": [
+        0.24,
+        0.32,
+        0.31
+      ]
+    },
+    "stone": {
+      "color": [
+        0.55,
+        0.47,
+        0.35
+      ]
+    },
+    "trim": {
+      "color": [
+        0.78,
+        0.67,
+        0.5
+      ]
+    },
+    "basalt": {
+      "color": [
+        0.29,
+        0.31,
+        0.3
+      ]
+    }
+  },
+  "terrain": {
+    "radius": 48,
+    "step": 1,
+    "bed": -3,
+    "level": 0,
+    "shelf": 6,
+    "center": 0,
+    "halfWidth": 6,
+    "bank": 2,
+    "meander": 1.6,
+    "hills": [
+      [
+        -19,
+        -16,
+        10,
+        9
+      ],
+      [
+        17,
+        -16,
+        11,
+        7
+      ]
+    ]
+  },
+  "layers": [
+    {
+      "id": "floor",
+      "kind": "valley",
+      "material": "ground"
+    },
+    {
+      "id": "peaks",
+      "kind": "ridges",
+      "count": 29,
+      "distance": 36,
+      "spread": 9,
+      "height": 22,
+      "material": "cliff"
+    },
+    {
+      "id": "water",
+      "kind": "lake",
+      "size": [
+        94,
+        40
+      ],
+      "detail": 48,
+      "speed": 1.2
+    },
+    {
+      "id": "crossing",
+      "kind": "bridge",
+      "x": 0,
+      "spans": 3
+    },
+    {
+      "id": "marker",
+      "kind": "native",
+      "fragment": {
+        "nodes": [
+          {
+            "id": "marker",
+            "material": "trim",
+            "transform": {
+              "position": [
+                -6,
+                7,
+                -11
+              ]
+            },
+            "geometry": {
+              "kind": "cylinder",
+              "radius": 0.6,
+              "height": 2,
+              "segments": 8
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
