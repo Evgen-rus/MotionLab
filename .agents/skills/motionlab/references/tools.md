@@ -103,7 +103,9 @@ Use an A → B → A order. The ordinary PNGs and `qa.json` record capture, iden
 
 `node "<skill>/scripts/check-video.mjs" --in "projects/Название/готовое/ролик.mp4"`
 
-This decodes every frame of a short export and lists almost-black frames and large single-frame luminance jumps. Frame numbers start at one. Inspect each flagged frame and its neighbors in context. Contrast, color-only flashes, small defects and the intent of cuts need visual review. The command uses the same passed/problem/not-run exit codes as still QA. Continue to verify container details with ffprobe and voices with `check-audio.mjs`.
+Separate subtitle tracks are blocked by default. Before sending the final MP4, run the same command with `--preflight yes` to check the subtitle tracks without decoding frames. Exit 1 lists the blocked tracks; fix the export and check again. Use `--allow-soft-subs yes` only for explicitly requested selectable subtitles. Text baked into the frame still needs visual review.
+
+Without `--preflight yes`, this decodes every frame of a short export and lists almost-black frames and large single-frame luminance jumps. Frame numbers start at one. Inspect each flagged frame and its neighbors in context. Contrast, color-only flashes, small defects and the intent of cuts need visual review. The command uses the same passed/problem/not-run exit codes as still QA. Continue to verify container details with ffprobe and voices with `check-audio.mjs`.
 
 ## Simple synthetic sketches
 

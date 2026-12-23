@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync, realpathSync, writeFileSync, statSync } from 'node:fs';
 import { resolve, dirname, join, relative, extname, isAbsolute } from 'node:path';
-import { args, browserExecutable, number, localFile, freshOutput, json, run } from './lib.mjs';
+import { args, browserExecutable, number, localFile, freshOutput, json, run, subtitleTracks } from './lib.mjs';
 import { VisualQa, inspectGeometry } from './visual-qa.mjs';
 import { owningDirection, verifyDirectedExport } from './review.mjs';
 
@@ -202,6 +202,7 @@ try {
  const encoding=performance.now();
  run(encode);
  const encoded=performance.now();
+ if(subtitleTracks(staged).length)throw Error('Unexpected separate subtitle tracks in render');
  if(checkpoint){
   if(directed)verifyDirectedExport(directed,jobPath,source,audio,info);
   checkpoint.publish(staged,output);

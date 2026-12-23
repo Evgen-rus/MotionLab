@@ -26,6 +26,16 @@ export function run(argv) {
  const r=spawnSync(process.env.MOTIONLAB_FFMPEG || 'ffmpeg', ['-hide_banner','-nostdin','-loglevel','error','-protocol_whitelist','file,pipe',...argv], {encoding:'utf8',maxBuffer:16<<20,timeout:120000,windowsHide:true});
  if(r.error || r.status!==0) throw Error(r.error?.message || r.stderr || `ffmpeg exited ${r.status}`); return r;
 }
+export function subtitleTracks(source) {
+ const probe=spawnSync(process.env.MOTIONLAB_FFPROBE || 'ffprobe', [
+  '-v','error','-protocol_whitelist','file,pipe','-select_streams','s',
+  '-show_entries','stream=index,codec_name:stream_disposition=default,forced','-of','json',source,
+ ],{encoding:'utf8',timeout:15000,maxBuffer:1<<20,windowsHide:true});
+ if(probe.error || probe.status!==0)throw Error(probe.error?.message || probe.stderr || 'ffprobe failed');
+ const {streams}=JSON.parse(probe.stdout);
+ if(!Array.isArray(streams))throw Error('ffprobe did not return a stream list');
+ return streams;
+}
 export function localFile(p){if(!p)throw Error('Missing --in'); const f=realpathSync(resolve(p)); if(!statSync(f).isFile())throw Error('Input must be a local file');return f;}
 export function freshOutput(p){
  if(!p)throw Error('Missing --out');
