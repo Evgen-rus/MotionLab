@@ -67,7 +67,7 @@ After design selection, propose effects at concrete screen actions/times. Keep o
 
 Listen to start/transitions/end, measure peaks with ffmpeg astats/volumedetect, check effects do not mask music, fade the ending and verify duration/synchronization. Padding with silence alone does not fix an abrupt musical ending. Supply the completed mix via render.mjs --audio. Final user video is MP4; an audio-only request delivers checked WAV for listening and editing without automatic MP3/FLAC copies without video, visualizations or a source archive unless separately requested.
 
-For narration, retain the original voice and a voice-only stem aligned to the exact final timeline. Check both for silence, then check the decoded final MP4 against that aligned stem with check-audio.mjs (tools.md), including after compression/remuxing. A failure blocks delivery; fix the mix, not just its overall gain. Numeric checks do not establish pronunciation or pleasantness: listen when audio perception is available, otherwise state that listening was not performed. Record checks and remaining limitations in job.audio.
+For narration, retain the original voice and a voice-only stem aligned to the exact final timeline. Check both for silence, then check the decoded final MP4 against that aligned stem with check-audio.mjs (tools.md), including after compression/remuxing. A failure blocks delivery; fix the mix, not just its overall gain. Numeric checks do not establish how the voice sounds. Require the [Astra 6.3 Low audio review](tools.md#narration-verification) for voice casting, stress, pronunciation and pauses. Keep the result as a preview if the review cannot run. Record checks and remaining limitations in job.audio.
 
 ## Focused review and production summary
 

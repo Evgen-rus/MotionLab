@@ -1,6 +1,6 @@
 # MotionLab audio profile
 
-Use [Walzer](walzer.md) through `studio.py` for new synthesized scores. Follow
+Use installed local Flash CPU Studio first for new generated music and sung vocals. See the [Flash CPU Studio workflow](../../motionlab/references/tools.md#flash-cpu-studio). Use [Walzer](walzer.md) through `studio.py` for editable scores, timed synthetic effects and fallback. Follow
 this profile for the common WAV handoff and the installed Music Production
 runtime used for projects with instrument banks or full stem production.
 

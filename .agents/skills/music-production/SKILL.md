@@ -15,7 +15,7 @@ instrumental music for video, following the requested style, duration, mood,
 edit points and space for narration. All genre guides remain available. Standalone audio requests use this workflow
 without starting MotionLab's video intake, design or export stages.
 
-In MotionLab, use [Walzer](references/walzer.md) for new synthesized music and effects.
+In MotionLab, use installed local Flash CPU Studio first for generated music and sung vocals. Use [Walzer](references/walzer.md) for exact synthetic cues, editable scores or the documented fallback. See the [MotionLab profile](references/motionlab.md).
 Author a Score v2 JSON and render it through the existing `studio.py`. Reuse the
 style, arrangement, harmony and scoring-to-picture guides when writing its notes.
 Use the Music Production project format below for existing compositions and work

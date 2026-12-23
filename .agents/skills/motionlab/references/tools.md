@@ -43,7 +43,7 @@ Record the selected path in the existing `job.audio.music`, preserving its shape
 
 ## Local music and synthetic effects
 
-Use the local [music-production skill](../../music-production/SKILL.md) and its [MotionLab profile](../../music-production/references/motionlab.md). `<audio-skill>` is the absolute path to this project's `.agents/skills/music-production`. For new synthetic audio, render a [Walzer Score v2](../../music-production/references/walzer.md) with the skill's Python and `studio.py`. Pass `--config <audio-skill>/local-config.json` for existing Music Production projects and work that needs its instrument banks or stem production. Both routes run locally.
+Use the local [music-production skill](../../music-production/SKILL.md) and its [MotionLab profile](../../music-production/references/motionlab.md). `<audio-skill>` is the absolute path to this project's `.agents/skills/music-production`. For precise synthetic effects, editable scores or a reported music fallback, render a [Walzer Score v2](../../music-production/references/walzer.md) with the skill's Python and `studio.py`. Pass `--config <audio-skill>/local-config.json` for existing Music Production projects and work that needs its instrument banks or stem production. Both routes run locally.
 
 Read `projects/<title>/job.json` first for existing duration, style, music role, narration and timed accents. Keep composition JSON, optional authoring script, cache and new render results under `projects/<title>/звук/<version>/`, retaining previous versions. Deliver checked 48 kHz stereo 24-bit `master.wav` for both listening and editing, without automatic MP3/FLAC copies; keep MIDI, stems and reports for revisions without routinely packaging every file. Audio-only work creates no video, visualizer or source archive unless requested.
 
@@ -64,6 +64,16 @@ For recorded footage, the agent can use the configured `OPENAI_API_KEY` and `TRA
 `node --env-file-if-exists=.env "<skill>/scripts/transcribe.mjs" --in "projects/Название ролика/исходники/видео.webm" --out "projects/Название ролика/расшифровка-01"`
 
 It decodes audio into 60-second pieces with five seconds of overlap, then saves `transcript.txt` and `transcript.json` only after all pieces finish. The labeled times are source intervals, not word timestamps; overlapping speech may appear twice. Empty recognized pieces do not prove silence. Inspect the recording before using these approximate boundaries for cuts. Output must be a new directory inside the project; no source is overwritten.
+
+### Flash CPU Studio
+
+Flash is the first choice for new music and sung vocals. It runs the existing local Flash CPU Studio model on CPU. Do not copy its weights, engine, private prompts or WAV library into Git, or install or download them silently. Find the trusted installed folder next to MotionLab or set `MOTIONLAB_FLASH_STUDIO` to its absolute path outside the brief. Do not run a generation in its UI and this CLI at the same time.
+
+`python -I "<skill>/scripts/flash-music.py" --check`
+
+`python -I "<skill>/scripts/flash-music.py" --prompt "Warm vocal trance, female vocal, quick intro and a clean chorus" --seconds 15 --threads 6 --out "projects/<title>/music-01.wav"`
+
+Write to a new WAV in an existing project folder. Keep a music preview and record the prompt, seed and take in the job. Use the WAV in the existing FFmpeg mix and keep narration separate. When unavailable, report why and use Walzer only as the fallback; it does not replace sung vocals. Flash is not the tool for clean spoken narration.
 
 ## OpenRouter narration
 
@@ -86,6 +96,10 @@ The new output directory contains cleaned `text.txt` even if audio fails, and `v
 Pass `voice.mp3` to `render.mjs --audio` for the approved scene. The renderer pads/trims sound to the video length: check spoken duration before rendering to avoid cutting narration. When music is requested, mix the separate narration/music/effect stems with FFmpeg first. Workbench can edit audio detached from imported video; standalone MP3/WAV import is not yet supported. Use the authored-scene renderer for narrated animation.
 
 ### Narration verification
+
+For each narrated version, use **Astra 6.3 with Low reasoning** in Codex for one focused audio review. Give it the approved copy, intended speaker roles and the actual playable audio (not only a transcript). Use short representative samples to pick the voices; distinguish the narrator from dialogue roles. Require timecoded feedback for word stress, pronunciation of names, numbers and abbreviations, pacing, meaningful pauses, and natural Russian intonation. Fix the script, phonetics, delivery or voice as needed and send only changed audio for recheck. Verify the approved voice in the final aligned version and listen for edits or music masking speech.
+
+Record model and effort, audio version, notes and outcome in the job/review. No silent model substitution and no claiming a pass on text alone. If Astra 6.3 Low or audio access is unavailable, flag the review as blocked and keep the narrated result as a preview. `check-audio.mjs` below is still required: it checks signal and timing, not spoken Russian.
 
 Retain the original voice and a separate voice-only WAV positioned on the final timeline (same pauses, edits and gain as the mix). After the last mux/compression run:
 
